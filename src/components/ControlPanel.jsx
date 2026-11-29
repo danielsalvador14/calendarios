@@ -1,0 +1,309 @@
+import { useRef } from 'react';
+import {
+  Image as ImageIcon,
+  Megaphone,
+  Ruler,
+  Palette,
+  Shuffle,
+  Square,
+  CalendarDays,
+  Download,
+  Upload,
+  Trash2,
+  RotateCcw,
+  Loader2,
+} from 'lucide-react';
+import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
+import { SECTION_LIMITS, CAL_MIN_CM, CAL_MAX_CM, EXPORT_PX, EXPORT_DPI, USABLE, pctToCm, cmToPct } from '../lib/dimensions';
+import { PALETTE_NAMES } from '../lib/colors';
+import { TYPE_LABELS, DAY_TYPES } from '../lib/holidays';
+
+function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm }) {
+  const inputRef = useRef(null);
+  const set = (k) => (v) => onCfg({ ...cfg, [k]: v });
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => onImage(reader.result);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  return (
+    <Section icon={icon} title={title}>
+      <div className="text-[11px] text-slate-500">
+        Área: {USABLE.w.toFixed(2)} × {heightCm.toFixed(2)} cm
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="flex flex-1 items-center justify-center gap-2 rounded-md bg-slate-800 px-3 py-2 text-xs font-medium text-slate-100 hover:bg-slate-700"
+        >
+          <Upload size={14} /> {image ? 'Cambiar imagen' : 'Subir imagen'}
+        </button>
+        {image && (
+          <button
+            type="button"
+            onClick={() => onImage(null)}
+            className="rounded-md bg-slate-800 px-3 text-slate-300 hover:bg-red-900/60 hover:text-red-200"
+            title="Quitar imagen"
+          >
+            <Trash2 size={14} />
+          </button>
+        )}
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+      </div>
+      {image && <img src={image} alt="" className="h-20 w-full rounded border border-slate-800 object-contain bg-slate-900" />}
+
+      <div>
+        <FieldLabel>Ajuste</FieldLabel>
+        <Segmented
+          value={cfg.fit}
+          onChange={set('fit')}
+          options={[
+            { value: 'cover', label: 'Cubrir (cover)' },
+            { value: 'contain', label: 'Contener (contain)' },
+          ]}
+        />
+      </div>
+      <Slider label="Zoom" min={1} max={3} step={0.01} value={cfg.zoom} onChange={set('zoom')} display={`${Math.round(cfg.zoom * 100)}%`} />
+      <div className="grid grid-cols-2 gap-3">
+        <Slider label="Posición X" min={0} max={100} value={cfg.x} onChange={set('x')} display={`${cfg.x}%`} />
+        <Slider label="Posición Y" min={0} max={100} value={cfg.y} onChange={set('y')} display={`${cfg.y}%`} />
+      </div>
+      <Slider label="Bordes redondeados" min={0} max={1.5} step={0.05} value={cfg.radius} onChange={set('radius')} display={`${cfg.radius.toFixed(2)} cm`} />
+      <ColorField label="Fondo de la sección" value={cfg.bg} onChange={set('bg')} />
+    </Section>
+  );
+}
+
+export default function ControlPanel({
+  settings,
+  images,
+  holidays,
+  exporting,
+  exportMsg,
+  onImage,
+  onSettings,
+  onSection,
+  onRandomPalette,
+  onResetHolidays,
+  onClearHolidays,
+  onResetDesign,
+  onExport,
+}) {
+  const { sections, colors, border } = settings;
+  const setColor = (k) => (v) => onSettings({ ...settings, colors: { ...colors, [k]: v }, paletteName: 'Personalizado' });
+  const setBorder = (k) => (v) => onSettings({ ...settings, border: { ...border, [k]: v } });
+
+  const counts = DAY_TYPES.reduce((acc, t) => ({ ...acc, [t]: Object.values(holidays).filter((v) => v === t).length }), {});
+
+  const sectionRows = [
+    { key: 'top', label: 'Imagen principal', color: 'bg-sky-500' },
+    { key: 'banner', label: 'Banner publicidad', color: 'bg-fuchsia-500' },
+    { key: 'calendar', label: 'Calendario', color: 'bg-amber-500' },
+  ];
+
+  return (
+    <aside className="flex h-full w-[380px] flex-none flex-col border-r border-slate-800 bg-slate-950">
+      <header className="border-b border-slate-800 px-5 py-4">
+        <div className="flex items-center gap-2">
+          <CalendarDays className="text-amber-400" size={20} />
+          <h1 className="font-display text-lg font-semibold tracking-wide text-white">Calendario 2027</h1>
+        </div>
+        <p className="mt-0.5 text-[11px] text-slate-500">Oficio México · 21.59 × 34 cm · margen 0.5 cm · 300 DPI</p>
+      </header>
+
+      <div className="panel-scroll flex-1 overflow-y-auto">
+        <ImageControls
+          title="Imagen principal / Arte"
+          icon={ImageIcon}
+          image={images.top}
+          cfg={settings.top}
+          heightCm={pctToCm(sections.top)}
+          onImage={(v) => onImage('top', v)}
+          onCfg={(v) => onSettings({ ...settings, top: v })}
+        />
+        <ImageControls
+          title="Banner de publicidad"
+          icon={Megaphone}
+          image={images.banner}
+          cfg={settings.banner}
+          heightCm={pctToCm(sections.banner)}
+          onImage={(v) => onImage('banner', v)}
+          onCfg={(v) => onSettings({ ...settings, banner: v })}
+        />
+
+        <Section icon={Ruler} title="Proporciones de la hoja">
+          <div className="flex h-3 overflow-hidden rounded-full">
+            {sectionRows.map((s) => (
+              <div key={s.key} className={s.color} style={{ width: `${sections[s.key]}%` }} />
+            ))}
+          </div>
+          {sectionRows.map((s) => (
+            <Slider
+              key={s.key}
+              label={
+                <span className="flex items-center gap-1.5">
+                  <span className={`inline-block h-2 w-2 rounded-full ${s.color}`} />
+                  {s.label}
+                </span>
+              }
+              min={SECTION_LIMITS[s.key].min}
+              max={SECTION_LIMITS[s.key].max}
+              step={0.1}
+              value={sections[s.key]}
+              onChange={(v) => onSection(s.key, v)}
+              display={`${sections[s.key].toFixed(1)}% · ${pctToCm(sections[s.key]).toFixed(2)} cm`}
+            />
+          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-slate-500">Calendario:</span>
+            {[CAL_MIN_CM, 14.85, 15.5, 16, CAL_MAX_CM].map((cm) => (
+              <button
+                key={cm}
+                type="button"
+                onClick={() => onSection('calendar', cmToPct(cm))}
+                className="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-700"
+              >
+                {cm} cm
+              </button>
+            ))}
+          </div>
+          <div className="text-[11px] text-slate-500">
+            Total: {(sections.top + sections.banner + sections.calendar).toFixed(1)}% ={' '}
+            {pctToCm(sections.top + sections.banner + sections.calendar).toFixed(2)} cm de área útil
+          </div>
+          <Slider
+            label="Separación entre secciones"
+            min={0}
+            max={0.5}
+            step={0.05}
+            value={settings.gapCm}
+            onChange={(v) => onSettings({ ...settings, gapCm: v })}
+            display={`${settings.gapCm.toFixed(2)} cm`}
+          />
+        </Section>
+
+        <Section icon={Palette} title="Colores del calendario">
+          <button
+            type="button"
+            onClick={() => onRandomPalette()}
+            className="flex w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-amber-500 via-rose-500 to-violet-500 px-3 py-2.5 text-sm font-semibold text-white shadow hover:brightness-110"
+          >
+            <Shuffle size={16} /> Generar Combinación Aleatoria
+          </button>
+          <div className="flex flex-wrap gap-1.5">
+            {PALETTE_NAMES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => onRandomPalette(n)}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] ${
+                  settings.paletteName === n ? 'border-amber-500 text-amber-300' : 'border-slate-700 text-slate-400 hover:border-slate-500'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <div className="text-[11px] text-slate-500">Paleta actual: {settings.paletteName}</div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <ColorField label="Fondo calendario" value={colors.calBg} onChange={setColor('calBg')} />
+            <ColorField label="Texto / números" value={colors.calText} onChange={setColor('calText')} />
+            <ColorField label="Barra de mes" value={colors.monthBar} onChange={setColor('monthBar')} />
+            <ColorField label="Texto barra mes" value={colors.monthBarText} onChange={setColor('monthBarText')} />
+            <ColorField label="Domingos" value={colors.sunday} onChange={setColor('sunday')} />
+            <ColorField label="Bordes" value={colors.border} onChange={setColor('border')} />
+            <ColorField label="Año 2027" value={colors.year} onChange={setColor('year')} />
+            <ColorField label="Estaciones" value={colors.accent} onChange={setColor('accent')} />
+            <ColorField label="Feriado oficial" value={colors.official} onChange={setColor('official')} />
+            <ColorField label="Feriado México" value={colors.mexico} onChange={setColor('mexico')} />
+            <ColorField label="Holiday USA" value={colors.usa} onChange={setColor('usa')} />
+            <ColorField label="Fondo hoja/margen" value={colors.pageBg} onChange={setColor('pageBg')} />
+          </div>
+        </Section>
+
+        <Section icon={Square} title="Bordes y estilo">
+          <div>
+            <FieldLabel>Estilo de borde</FieldLabel>
+            <Segmented
+              value={border.style}
+              onChange={setBorder('style')}
+              options={[
+                { value: 'solid', label: 'Sólido' },
+                { value: 'dashed', label: 'Guiones' },
+                { value: 'dotted', label: 'Puntos' },
+                { value: 'none', label: 'Ninguno' },
+              ]}
+            />
+          </div>
+          <Slider label="Grosor de borde" min={0.25} max={3} step={0.25} value={border.width} onChange={setBorder('width')} display={`${border.width}px`} />
+          <Slider label="Redondeo de meses" min={0} max={12} step={1} value={border.radius} onChange={setBorder('radius')} display={`${border.radius}px`} />
+          <Toggle label="Cuadrícula entre días" checked={border.cellGrid} onChange={setBorder('cellGrid')} />
+          <div>
+            <FieldLabel>Barra del mes</FieldLabel>
+            <Segmented
+              value={settings.monthBarPos}
+              onChange={(v) => onSettings({ ...settings, monthBarPos: v })}
+              options={[
+                { value: 'top', label: 'Arriba' },
+                { value: 'bottom', label: 'Abajo' },
+              ]}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={onResetDesign}
+            className="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-amber-300"
+          >
+            <RotateCcw size={12} /> Restablecer diseño predeterminado
+          </button>
+        </Section>
+
+        <Section icon={CalendarDays} title="Días feriados">
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            Haz clic sobre cualquier número del calendario para ciclar su estado:
+            <br />
+            <span className="text-slate-300">Normal → Feriado Oficial → Feriado México → Holiday USA</span>
+          </p>
+          <div className="space-y-1">
+            {DAY_TYPES.map((t) => (
+              <div key={t} className="flex items-center gap-2 text-[11px] text-slate-300">
+                <span className="h-3 w-3 rounded-sm" style={{ background: colors[t] }} />
+                <span className="flex-1">{TYPE_LABELS[t]}</span>
+                <span className="font-mono text-slate-500">{counts[t]}</span>
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={onResetHolidays} className="flex-1 rounded-md bg-slate-800 px-2 py-1.5 text-[11px] text-slate-200 hover:bg-slate-700">
+              Restaurar feriados 2027
+            </button>
+            <button type="button" onClick={onClearHolidays} className="flex-1 rounded-md bg-slate-800 px-2 py-1.5 text-[11px] text-slate-200 hover:bg-slate-700">
+              Limpiar todos
+            </button>
+          </div>
+        </Section>
+      </div>
+
+      <footer className="border-t border-slate-800 bg-slate-950 p-4">
+        <button
+          type="button"
+          onClick={onExport}
+          disabled={exporting}
+          className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 px-3 py-3 text-sm font-semibold text-white shadow hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-70"
+        >
+          {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+          {exporting ? 'Generando PNG…' : 'Descargar PNG Alta Resolución (300 DPI)'}
+        </button>
+        <div className="mt-2 text-center text-[11px] text-slate-500">
+          {exportMsg || `${EXPORT_PX.w} × ${EXPORT_PX.h} px · ${EXPORT_DPI} DPI · incluye margen blanco de 0.5 cm`}
+        </div>
+      </footer>
+    </aside>
+  );
+}
