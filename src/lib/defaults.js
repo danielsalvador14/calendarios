@@ -1,3 +1,5 @@
+import { DEFAULT_AD } from './adDefaults';
+
 export const DEFAULT_COLORS = {
   pageBg: '#ffffff',
   calBg: '#ffffff',
@@ -22,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   border: { width: 1, style: 'solid', cellGrid: true, radius: 4 },
   monthBarPos: 'top',
   paletteName: 'Predeterminado',
+  ad: DEFAULT_AD,
 };
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);

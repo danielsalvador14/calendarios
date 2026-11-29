@@ -5,10 +5,21 @@ import ControlPanel from './components/ControlPanel';
 import { DEFAULT_SETTINGS, mergeDeep } from './lib/defaults';
 import { DEFAULT_HOLIDAYS, dayKey, nextType } from './lib/holidays';
 import { generatePalette } from './lib/colors';
+import { generateAdPalette } from './lib/adDefaults';
 import { SHEET, SHEET_PX, setSectionPct } from './lib/dimensions';
 import { exportSheetPng } from './lib/exportPng';
 
 const STORAGE_KEY = 'calendario2027:v1';
+const LOGO_KEY = 'calendario2027:logo';
+
+function loadLogo() {
+  try {
+    const raw = localStorage.getItem(LOGO_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 function loadSaved() {
   try {
@@ -23,7 +34,7 @@ export default function App() {
   const [saved] = useState(loadSaved);
   const [settings, setSettings] = useState(() => mergeDeep(DEFAULT_SETTINGS, saved?.settings));
   const [holidays, setHolidays] = useState(() => saved?.holidays ?? { ...DEFAULT_HOLIDAYS });
-  const [images, setImages] = useState({ top: null, banner: null });
+  const [images, setImages] = useState(() => ({ top: null, banner: null, logo: loadLogo() }));
   const [exporting, setExporting] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
   const [zoom, setZoom] = useState(null); // null = ajustar a la ventana
@@ -40,6 +51,16 @@ export default function App() {
       /* almacenamiento no disponible */
     }
   }, [settings, holidays]);
+
+  // El logo suele ser pequeño: se guarda aparte (si no cabe, simplemente no se guarda)
+  useEffect(() => {
+    try {
+      if (images.logo) localStorage.setItem(LOGO_KEY, JSON.stringify(images.logo));
+      else localStorage.removeItem(LOGO_KEY);
+    } catch {
+      /* cuota excedida */
+    }
+  }, [images.logo]);
 
   // Escala de vista previa para que la hoja completa quepa en el panel derecho
   useLayoutEffect(() => {
@@ -81,6 +102,11 @@ export default function App() {
     }));
   }, []);
 
+  const onRandomAdPalette = useCallback((name) => {
+    const { name: paletteName, colors } = generateAdPalette(name);
+    setSettings((s) => ({ ...s, ad: { ...s.ad, paletteName, colors } }));
+  }, []);
+
   const onExport = async () => {
     if (!sheetRef.current) return;
     setExporting(true);
@@ -116,9 +142,10 @@ export default function App() {
         onSettings={setSettings}
         onSection={onSection}
         onRandomPalette={onRandomPalette}
+        onRandomAdPalette={onRandomAdPalette}
         onResetHolidays={() => setHolidays({ ...DEFAULT_HOLIDAYS })}
         onClearHolidays={() => setHolidays({})}
-        onResetDesign={() => setSettings(DEFAULT_SETTINGS)}
+        onResetDesign={() => setSettings((s) => ({ ...DEFAULT_SETTINGS, ad: s.ad }))}
         onExport={onExport}
       />
 

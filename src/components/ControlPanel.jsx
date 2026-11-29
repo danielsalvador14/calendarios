@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import {
   Image as ImageIcon,
-  Megaphone,
   Ruler,
   Palette,
   Shuffle,
@@ -13,12 +12,13 @@ import {
   RotateCcw,
   Loader2,
 } from 'lucide-react';
+import AdPanel from './AdPanel';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
 import { SECTION_LIMITS, CAL_MIN_CM, CAL_MAX_CM, EXPORT_PX, EXPORT_DPI, USABLE, pctToCm, cmToPct } from '../lib/dimensions';
 import { PALETTE_NAMES } from '../lib/colors';
 import { TYPE_LABELS, DAY_TYPES } from '../lib/holidays';
 
-function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm }) {
+function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm, bare = false }) {
   const inputRef = useRef(null);
   const set = (k) => (v) => onCfg({ ...cfg, [k]: v });
 
@@ -31,11 +31,13 @@ function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm }) {
     e.target.value = '';
   };
 
-  return (
-    <Section icon={icon} title={title}>
-      <div className="text-[11px] text-slate-500">
-        Área: {USABLE.w.toFixed(2)} × {heightCm.toFixed(2)} cm
-      </div>
+  const body = (
+    <>
+      {!bare && (
+        <div className="text-[11px] text-slate-500">
+          Área: {USABLE.w.toFixed(2)} × {heightCm.toFixed(2)} cm
+        </div>
+      )}
       <div className="flex gap-2">
         <button
           type="button"
@@ -76,6 +78,11 @@ function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm }) {
       </div>
       <Slider label="Bordes redondeados" min={0} max={1.5} step={0.05} value={cfg.radius} onChange={set('radius')} display={`${cfg.radius.toFixed(2)} cm`} />
       <ColorField label="Fondo de la sección" value={cfg.bg} onChange={set('bg')} />
+    </>
+  );
+  return bare ? body : (
+    <Section icon={icon} title={title}>
+      {body}
     </Section>
   );
 }
@@ -90,6 +97,7 @@ export default function ControlPanel({
   onSettings,
   onSection,
   onRandomPalette,
+  onRandomAdPalette,
   onResetHolidays,
   onClearHolidays,
   onResetDesign,
@@ -127,14 +135,23 @@ export default function ControlPanel({
           onImage={(v) => onImage('top', v)}
           onCfg={(v) => onSettings({ ...settings, top: v })}
         />
-        <ImageControls
-          title="Banner de publicidad"
-          icon={Megaphone}
-          image={images.banner}
-          cfg={settings.banner}
+        <AdPanel
+          ad={settings.ad}
+          logo={images.logo}
           heightCm={pctToCm(sections.banner)}
-          onImage={(v) => onImage('banner', v)}
-          onCfg={(v) => onSettings({ ...settings, banner: v })}
+          onAd={(ad) => onSettings({ ...settings, ad })}
+          onLogo={(v) => onImage('logo', v)}
+          onRandom={onRandomAdPalette}
+          imageControls={
+            <ImageControls
+              bare
+              image={images.banner}
+              cfg={settings.banner}
+              heightCm={pctToCm(sections.banner)}
+              onImage={(v) => onImage('banner', v)}
+              onCfg={(v) => onSettings({ ...settings, banner: v })}
+            />
+          }
         />
 
         <Section icon={Ruler} title="Proporciones de la hoja">
