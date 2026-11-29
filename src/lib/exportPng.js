@@ -1,5 +1,5 @@
 import { toPng } from 'html-to-image';
-import { CSS_DPI, EXPORT_PX } from './dimensions';
+import { CSS_DPI } from './dimensions';
 
 // ---- CRC32 para escribir el chunk pHYs (resolución física) en el PNG ----
 const CRC_TABLE = (() => {
@@ -53,7 +53,7 @@ function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export async function exportSheetPng(node, { dpi = 300, filename = 'calendario-2027.png', backgroundColor = '#ffffff' } = {}) {
+export async function exportSheetPng(node, { exportPx, dpi = 300, filename = 'calendario-2027.png', backgroundColor = '#ffffff' }) {
   if (document.fonts?.ready) await document.fonts.ready;
 
   const width = node.offsetWidth;
@@ -63,10 +63,10 @@ export async function exportSheetPng(node, { dpi = 300, filename = 'calendario-2
     backgroundColor,
     width,
     height,
-    // Tamaño exacto del lienzo final: 21.59 x 34 cm a 300 DPI
+    // Tamaño exacto del lienzo final: ancho x alto de la hoja a 300 DPI
     // (+0.001 evita que el redondeo de coma flotante trunque un píxel: 4015.999 -> 4015)
-    canvasWidth: ((EXPORT_PX.w + 0.001) * CSS_DPI) / dpi,
-    canvasHeight: ((EXPORT_PX.h + 0.001) * CSS_DPI) / dpi,
+    canvasWidth: ((exportPx.w + 0.001) * CSS_DPI) / dpi,
+    canvasHeight: ((exportPx.h + 0.001) * CSS_DPI) / dpi,
     pixelRatio: dpi / CSS_DPI,
     style: { transform: 'none', margin: '0' },
     filter: (n) => !(n instanceof HTMLElement && n.dataset.exportIgnore !== undefined),

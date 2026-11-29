@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, ZoomIn, ZoomOut, Eye, EyeOff } from 'lucide-react';
 import Sheet from './components/Sheet';
 import ControlPanel from './components/ControlPanel';
-import { DEFAULT_SETTINGS, mergeDeep } from './lib/defaults';
+import { DEFAULT_SETTINGS } from './lib/defaults';
 import { DEFAULT_HOLIDAYS, dayKey, nextType } from './lib/holidays';
+import { normalizeSettings, sanitizeHolidays, buildConfig, parseConfig, downloadJson } from './lib/config';
 import { generatePalette } from './lib/colors';
 import { generateAdPalette } from './lib/adDefaults';
-import { SHEET, SHEET_PX, setSectionPct } from './lib/dimensions';
+import { CM_TO_PX, getGeometry, refitSections, setSectionPct } from './lib/dimensions';
 import { exportSheetPng } from './lib/exportPng';
 
 const STORAGE_KEY = 'calendario2027:v1';
@@ -32,13 +33,13 @@ function loadSaved() {
 
 export default function App() {
   const [saved] = useState(loadSaved);
-  const [settings, setSettings] = useState(() => mergeDeep(DEFAULT_SETTINGS, saved?.settings));
-  const [holidays, setHolidays] = useState(() => saved?.holidays ?? { ...DEFAULT_HOLIDAYS });
+  const [settings, setSettings] = useState(() => normalizeSettings(saved?.settings));
+  const [holidays, setHolidays] = useState(() => (saved?.holidays ? sanitizeHolidays(saved.holidays) : { ...DEFAULT_HOLIDAYS }));
   const [images, setImages] = useState(() => ({ top: null, banner: null, logo: loadLogo() }));
   const [exporting, setExporting] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
   const [zoom, setZoom] = useState(null); // null = ajustar a la ventana
-  const [fitScale, setFitScale] = useState(0.5);
+  const [viewport, setViewport] = useState({ width: 800, height: 900 });
   const [showGuides, setShowGuides] = useState(true);
 
   const sheetRef = useRef(null);
@@ -68,12 +69,14 @@ export default function App() {
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      setFitScale(Math.max(0.1, Math.min((width - 64) / SHEET_PX.w, (height - 64) / SHEET_PX.h)));
+      setViewport({ width, height });
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
+  const geo = useMemo(() => getGeometry(settings.page), [settings.page]);
+  const fitScale = Math.max(0.1, Math.min((viewport.width - 64) / geo.sheetPx.w, (viewport.height - 64) / geo.sheetPx.h));
   const scale = zoom ?? fitScale;
 
   const toggleDay = useCallback((month1, day) => {
@@ -88,7 +91,12 @@ export default function App() {
   }, []);
 
   const onSection = useCallback((key, value) => {
-    setSettings((s) => ({ ...s, sections: setSectionPct(s.sections, key, value) }));
+    setSettings((s) => ({ ...s, sections: setSectionPct(s.sections, key, value, getGeometry(s.page).limits) }));
+  }, []);
+
+  // Cambiar tamaño de hoja o margen conserva la altura del calendario en cm (dentro de 14–17 cm)
+  const onPage = useCallback((page) => {
+    setSettings((s) => ({ ...s, page, sections: refitSections(s.sections, s.page, page) }));
   }, []);
 
   const onRandomPalette = useCallback((name) => {
@@ -107,6 +115,29 @@ export default function App() {
     setSettings((s) => ({ ...s, ad: { ...s.ad, paletteName, colors } }));
   }, []);
 
+  // ---- Configuración (.json) ----
+  const config = {
+    hasPhotos: Boolean(images.top || images.banner),
+    onDownload: (includePhotos) => {
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadJson(buildConfig({ settings, holidays, images, includePhotos }), `calendario-2027-config-${stamp}.json`);
+    },
+    onLoad: async (file) => {
+      const cfg = parseConfig(await file.text());
+      setSettings(cfg.settings);
+      if (cfg.holidays) setHolidays(cfg.holidays);
+      if (Object.keys(cfg.images).length) setImages((im) => ({ ...im, ...cfg.images }));
+      const parts = [];
+      if (cfg.images.logo) parts.push('con logo');
+      if (cfg.images.top || cfg.images.banner) parts.push('con fotos');
+      return parts.join(', ');
+    },
+    onResetAll: () => {
+      setSettings(DEFAULT_SETTINGS);
+      setHolidays({ ...DEFAULT_HOLIDAYS });
+    },
+  };
+
   const onExport = async () => {
     if (!sheetRef.current) return;
     setExporting(true);
@@ -115,8 +146,9 @@ export default function App() {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     try {
       const { width, height } = await exportSheetPng(sheetRef.current, {
+        exportPx: geo.exportPx,
         dpi: 300,
-        filename: 'calendario-2027-oficio-300dpi.png',
+        filename: `calendario-2027-${Math.round(settings.page.w * 10)}x${Math.round(settings.page.h * 10)}mm-300dpi.png`,
         backgroundColor: settings.colors.pageBg,
       });
       setExportMsg(`✔ Exportado: ${width} × ${height} px a 300 DPI`);
@@ -128,7 +160,7 @@ export default function App() {
     }
   };
 
-  const marginPx = (SHEET.margin / SHEET.w) * SHEET_PX.w;
+  const marginPx = settings.page.margin * CM_TO_PX;
 
   return (
     <div className="flex h-full overflow-hidden">
@@ -141,12 +173,22 @@ export default function App() {
         onImage={(key, v) => setImages((im) => ({ ...im, [key]: v }))}
         onSettings={setSettings}
         onSection={onSection}
+        onPage={onPage}
+        geo={geo}
         onRandomPalette={onRandomPalette}
         onRandomAdPalette={onRandomAdPalette}
         onResetHolidays={() => setHolidays({ ...DEFAULT_HOLIDAYS })}
         onClearHolidays={() => setHolidays({})}
-        onResetDesign={() => setSettings((s) => ({ ...DEFAULT_SETTINGS, ad: s.ad }))}
+        onResetDesign={() =>
+          setSettings((s) => ({
+            ...DEFAULT_SETTINGS,
+            ad: s.ad,
+            page: s.page,
+            sections: setSectionPct(DEFAULT_SETTINGS.sections, 'calendar', DEFAULT_SETTINGS.sections.calendar, getGeometry(s.page).limits),
+          }))
+        }
         onExport={onExport}
+        config={config}
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col bg-[#2a2f3a]">
@@ -177,16 +219,16 @@ export default function App() {
           <div className="flex min-h-full min-w-full items-start justify-center p-8" style={{ width: 'max-content' }}>
             <div
               className="relative shadow-[0_10px_40px_rgba(0,0,0,0.5)]"
-              style={{ width: SHEET_PX.w * scale, height: SHEET_PX.h * scale, flex: 'none' }}
+              style={{ width: geo.sheetPx.w * scale, height: geo.sheetPx.h * scale, flex: 'none' }}
             >
-              <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: SHEET_PX.w, height: SHEET_PX.h }}>
-                <Sheet ref={sheetRef} settings={settings} images={images} holidays={holidays} onToggleDay={toggleDay} interactive={!exporting} />
+              <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: geo.sheetPx.w, height: geo.sheetPx.h }}>
+                <Sheet ref={sheetRef} settings={settings} geo={geo} images={images} holidays={holidays} onToggleDay={toggleDay} interactive={!exporting} />
               </div>
               {showGuides && (
                 <div
                   className="pointer-events-none absolute border border-dashed border-cyan-400/80"
                   style={{ inset: marginPx * scale }}
-                  title="Área útil 20.59 × 33 cm"
+                  title={`Área útil ${geo.usable.w.toFixed(2)} × ${geo.usable.h.toFixed(2)} cm`}
                 />
               )}
             </div>

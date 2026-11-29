@@ -26,6 +26,8 @@ export const DEFAULT_AD = {
     bodySize: 100,
     sloganItalic: true,
   },
+  // Espaciado vertical extra (en unidades del diseño; escala con la altura del banner)
+  spacing: { nameSlogan: 2, sloganInfo: 0 },
   frame: 'double', // 'none' | 'double' | 'rounded' | 'stamp'
   locStyle: 'badges', // 'badges' | 'columns' | 'list'
   divider: true,

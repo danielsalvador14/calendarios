@@ -51,7 +51,7 @@ function Logo({ ad, logo, color }) {
   return <PresetIcon name={ad.logo.preset} color={color} style={{ width: '100%', height: '100%', display: 'block' }} />;
 }
 
-function Locations({ ad, L, bodyStack, font }) {
+function Locations({ ad, L, bodyStack, font, extraTop = 0 }) {
   const { colors, locStyle, type } = ad;
   const bs = type.bodySize / 100;
   const locs = ad.locations.filter((l) => l.day.trim() || l.place.trim());
@@ -62,7 +62,7 @@ function Locations({ ad, L, bodyStack, font }) {
     const dayText = readableText(dayBg);
     const sep = mix(colors.accent, colors.bg, 0.55);
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${locs.length}, minmax(0, 1fr))`, width: '100%', marginTop: 7 * L }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${locs.length}, minmax(0, 1fr))`, width: '100%', marginTop: (7 + extraTop) * L }}>
         {locs.map((l, i) => (
           <div
             key={l.id}
@@ -103,7 +103,7 @@ function Locations({ ad, L, bodyStack, font }) {
 
   if (locStyle === 'list') {
     return (
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 13 * L, rowGap: 3 * L, marginTop: 6 * L }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 13 * L, rowGap: 3 * L, marginTop: (6 + extraTop) * L }}>
         {locs.map((l) => (
           <span key={l.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 * L, whiteSpace: 'nowrap', color: colors.locations, lineHeight: 1.2 }}>
             <MapPin size={12 * L * bs} color={colors.accent} strokeWidth={2.4} style={{ flex: 'none' }} />
@@ -120,7 +120,7 @@ function Locations({ ad, L, bodyStack, font }) {
   const text = ensureContrast(colors.locations, badgeBg, 4.5);
   const dayColor = ensureContrast(colors.accent, badgeBg, 3);
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 5 * L, marginTop: 7 * L, fontFamily: bodyStack }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 5 * L, marginTop: (7 + extraTop) * L, fontFamily: bodyStack }}>
       {locs.map((l) => (
         <span
           key={l.id}
@@ -242,7 +242,7 @@ export default function AdBanner({ heightCm, gapCm, ad, logo, pageBg }) {
               {ad.slogan.trim() && (
                 <div
                   style={{
-                    marginTop: 2 * L,
+                    marginTop: ad.spacing.nameSlogan * L,
                     color: colors.slogan,
                     fontSize: 15 * L * (type.bodySize / 100),
                     fontStyle: type.sloganItalic ? 'italic' : 'normal',
@@ -255,14 +255,14 @@ export default function AdBanner({ heightCm, gapCm, ad, logo, pageBg }) {
               )}
 
               {ad.divider && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5 * L, width: '46%', marginTop: 6 * L }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5 * L, width: '46%', marginTop: (6 + ad.spacing.sloganInfo) * L }}>
                   <span style={{ flex: 1, height: 1.3 * L, background: colors.accent }} />
                   <span style={{ width: 5 * L, height: 5 * L, background: colors.accent, transform: 'rotate(45deg)' }} />
                   <span style={{ flex: 1, height: 1.3 * L, background: colors.accent }} />
                 </div>
               )}
 
-              <Locations ad={ad} L={L} bodyStack={bodyFont.stack} font={bodyFont} />
+              <Locations ad={ad} L={L} bodyStack={bodyFont.stack} font={bodyFont} extraTop={ad.divider ? 0 : ad.spacing.sloganInfo} />
             </div>
           </div>
         </div>

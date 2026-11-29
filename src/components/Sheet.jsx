@@ -2,20 +2,20 @@ import { forwardRef } from 'react';
 import ImageSection from './ImageSection';
 import CalendarBlock from './CalendarBlock';
 import AdBanner from './AdBanner';
-import { SHEET, pctToCm } from '../lib/dimensions';
 
-/** Hoja Oficio México a tamaño real (unidades cm). Es el nodo que se exporta a PNG. */
-const Sheet = forwardRef(function Sheet({ settings, images, holidays, onToggleDay, interactive }, ref) {
-  const { sections, gapCm, colors } = settings;
+/** Hoja a tamaño real (unidades cm). Es el nodo que se exporta a PNG. */
+const Sheet = forwardRef(function Sheet({ settings, geo, images, holidays, onToggleDay, interactive }, ref) {
+  const { sections, gapCm, colors, page } = settings;
+  const { pctToCm } = geo;
 
   return (
     <div
       ref={ref}
       className="sheet font-sans"
       style={{
-        width: `${SHEET.w}cm`,
-        height: `${SHEET.h}cm`,
-        padding: `${SHEET.margin}cm`,
+        width: `${page.w}cm`,
+        height: `${page.h}cm`,
+        padding: `${page.margin}cm`,
         background: colors.pageBg,
         boxSizing: 'border-box',
         overflow: 'hidden',

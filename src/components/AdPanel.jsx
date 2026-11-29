@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { Megaphone, Plus, Trash2, ChevronUp, ChevronDown, Shuffle, Upload, Ban } from 'lucide-react';
+import { Megaphone, Plus, Trash2, ChevronUp, ChevronDown, Shuffle, Upload, Ban, RotateCcw } from 'lucide-react';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
 import { PRESET_ICONS, PresetIcon } from './AdIcons';
 import { FONTS } from '../lib/fonts';
-import { AD_PALETTE_NAMES, WEEKDAYS, newId } from '../lib/adDefaults';
+import { AD_PALETTE_NAMES, WEEKDAYS, newId, DEFAULT_AD as A } from '../lib/adDefaults';
 import { sanitizeSvg } from '../lib/svg';
 
 const inputCls =
@@ -69,6 +69,13 @@ function LocationsEditor({ locations, onChange }) {
       >
         <Plus size={14} /> Agregar ubicación
       </button>
+      <button
+        type="button"
+        onClick={() => onChange(A.locations.map((l) => ({ ...l, id: newId() })))}
+        className="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-amber-300"
+      >
+        <RotateCcw size={12} /> Restaurar ubicaciones iniciales
+      </button>
     </div>
   );
 }
@@ -105,7 +112,13 @@ function LogoTab({ ad, logo, setAd, onLogo }) {
 
   return (
     <>
-      <FieldLabel>Íconos prediseñados</FieldLabel>
+      <FieldLabel
+        value={`${ad.logo.source}:${ad.logo.preset}`}
+        def={`${A.logo.source}:${A.logo.preset}`}
+        onReset={() => setLogo({ source: A.logo.source, preset: A.logo.preset })}
+      >
+        Íconos prediseñados
+      </FieldLabel>
       <div className="grid grid-cols-4 gap-1.5">
         {Object.entries(PRESET_ICONS).map(([key, { label }]) => (
           <button key={key} type="button" title={label} className={tile(ad.logo.source === 'preset' && ad.logo.preset === key)} onClick={() => setLogo({ source: 'preset', preset: key })}>
@@ -151,15 +164,16 @@ function LogoTab({ ad, logo, setAd, onLogo }) {
         </button>
       )}
       {logo?.kind === 'svg' && ad.logo.source === 'upload' && (
-        <Toggle label="Recolorear SVG con el color del logo" checked={ad.logo.recolor} onChange={(v) => setLogo({ recolor: v })} />
+        <Toggle label="Recolorear SVG con el color del logo" checked={ad.logo.recolor} def={A.logo.recolor} onChange={(v) => setLogo({ recolor: v })} />
       )}
 
-      <ColorField label="Color del logo SVG / bordes" value={ad.colors.accent} onChange={(v) => setAd({ colors: { ...ad.colors, accent: v }, paletteName: 'Personalizado' })} />
-      <Slider label="Tamaño del logo" min={30} max={100} value={ad.logo.size} onChange={(v) => setLogo({ size: v })} display={`${ad.logo.size}% de la altura`} />
+      <ColorField label="Color del logo SVG / bordes" value={ad.colors.accent} def={A.colors.accent} onChange={(v) => setAd({ colors: { ...ad.colors, accent: v }, paletteName: 'Personalizado' })} />
+      <Slider label="Tamaño del logo" min={30} max={100} value={ad.logo.size} def={A.logo.size} onChange={(v) => setLogo({ size: v })} display={`${ad.logo.size}% de la altura`} />
       <div>
         <FieldLabel>Posición</FieldLabel>
         <Segmented
           value={ad.logo.position}
+          def={A.logo.position}
           onChange={(v) => setLogo({ position: v })}
           options={[
             { value: 'left', label: 'Izquierda del texto' },
@@ -179,17 +193,21 @@ const TABS = [
   { value: 'colors', label: 'Colores' },
 ];
 
-export default function AdPanel({ ad, logo, heightCm, onAd, onLogo, onRandom, imageControls }) {
+export default function AdPanel({ ad, logo, heightCm, gapCm = 0, onAd, onLogo, onRandom, imageControls }) {
   const [tab, setTab] = useState('content');
   const setAd = (patch) => onAd({ ...ad, ...patch });
   const setType = (patch) => setAd({ type: { ...ad.type, ...patch } });
   const setColor = (k) => (v) => setAd({ colors: { ...ad.colors, [k]: v }, paletteName: 'Personalizado' });
+  const setSpacing = (k) => (v) => setAd({ spacing: { ...ad.spacing, [k]: v } });
+  // Equivalencia aproximada en mm (1 unidad = altura del banner / 180)
+  const toMm = (v) => `${v > 0 ? '+' : ''}${((v * (heightCm - gapCm) * 10) / 180).toFixed(1)} mm`;
 
   return (
     <Section icon={Megaphone} title="Banner Publicitario">
       <div className="text-[11px] text-slate-500">Área: 20.59 × {heightCm.toFixed(2)} cm · el diseño escala con la altura</div>
       <Segmented
         value={ad.mode}
+        def={A.mode}
         onChange={(v) => setAd({ mode: v })}
         options={[
           { value: 'design', label: 'Editor dinámico' },
@@ -224,14 +242,38 @@ export default function AdPanel({ ad, logo, heightCm, onAd, onLogo, onRandom, im
 
           {tab === 'content' && (
             <>
-              <label className="block">
-                <FieldLabel>Nombre del negocio</FieldLabel>
-                <input value={ad.name} onChange={(e) => setAd({ name: e.target.value })} className={inputCls} />
-              </label>
-              <label className="block">
-                <FieldLabel>Lema / Eslogan</FieldLabel>
-                <input value={ad.slogan} onChange={(e) => setAd({ slogan: e.target.value })} className={inputCls} />
-              </label>
+              <div>
+                <FieldLabel value={ad.name} def={A.name} onReset={(v) => setAd({ name: v })}>
+                  Nombre del negocio
+                </FieldLabel>
+                <input value={ad.name} onChange={(e) => setAd({ name: e.target.value })} className={inputCls} aria-label="Nombre del negocio" />
+              </div>
+              <Slider
+                label="Espacio entre nombre y lema"
+                min={-10}
+                max={30}
+                step={0.5}
+                value={ad.spacing.nameSlogan}
+                def={A.spacing.nameSlogan}
+                onChange={setSpacing('nameSlogan')}
+                display={toMm(ad.spacing.nameSlogan)}
+              />
+              <div>
+                <FieldLabel value={ad.slogan} def={A.slogan} onReset={(v) => setAd({ slogan: v })}>
+                  Lema / Eslogan
+                </FieldLabel>
+                <input value={ad.slogan} onChange={(e) => setAd({ slogan: e.target.value })} className={inputCls} aria-label="Lema" />
+              </div>
+              <Slider
+                label="Espacio entre lema y ubicaciones"
+                min={-6}
+                max={30}
+                step={0.5}
+                value={ad.spacing.sloganInfo}
+                def={A.spacing.sloganInfo}
+                onChange={setSpacing('sloganInfo')}
+                display={toMm(ad.spacing.sloganInfo)}
+              />
               <FieldLabel>Ubicaciones en tianguis</FieldLabel>
               <LocationsEditor locations={ad.locations} onChange={(locations) => setAd({ locations })} />
             </>
@@ -242,18 +284,22 @@ export default function AdPanel({ ad, logo, heightCm, onAd, onLogo, onRandom, im
           {tab === 'type' && (
             <>
               <div>
-                <FieldLabel>Título del negocio</FieldLabel>
+                <FieldLabel value={ad.type.titleFont} def={A.type.titleFont} onReset={(v) => setType({ titleFont: v })}>
+                  Título del negocio
+                </FieldLabel>
                 <FontSelect value={ad.type.titleFont} onChange={(v) => setType({ titleFont: v })} />
               </div>
-              <Slider label="Tamaño del título" min={50} max={150} value={ad.type.titleSize} onChange={(v) => setType({ titleSize: v })} display={`${ad.type.titleSize}%`} />
-              <Toggle label="Negrita" checked={ad.type.titleBold} onChange={(v) => setType({ titleBold: v })} />
-              <Toggle label="Mayúsculas" checked={ad.type.titleUpper} onChange={(v) => setType({ titleUpper: v })} />
+              <Slider label="Tamaño del título" min={50} max={150} value={ad.type.titleSize} def={A.type.titleSize} onChange={(v) => setType({ titleSize: v })} display={`${ad.type.titleSize}%`} />
+              <Toggle label="Negrita" checked={ad.type.titleBold} def={A.type.titleBold} onChange={(v) => setType({ titleBold: v })} />
+              <Toggle label="Mayúsculas" checked={ad.type.titleUpper} def={A.type.titleUpper} onChange={(v) => setType({ titleUpper: v })} />
               <div className="pt-1">
-                <FieldLabel>Lema y ubicaciones</FieldLabel>
+                <FieldLabel value={ad.type.bodyFont} def={A.type.bodyFont} onReset={(v) => setType({ bodyFont: v })}>
+                  Lema y ubicaciones
+                </FieldLabel>
                 <FontSelect value={ad.type.bodyFont} onChange={(v) => setType({ bodyFont: v })} />
               </div>
-              <Slider label="Tamaño del lema y ubicaciones" min={70} max={140} value={ad.type.bodySize} onChange={(v) => setType({ bodySize: v })} display={`${ad.type.bodySize}%`} />
-              <Toggle label="Lema en cursiva" checked={ad.type.sloganItalic} onChange={(v) => setType({ sloganItalic: v })} />
+              <Slider label="Tamaño del lema y ubicaciones" min={70} max={140} value={ad.type.bodySize} def={A.type.bodySize} onChange={(v) => setType({ bodySize: v })} display={`${ad.type.bodySize}%`} />
+              <Toggle label="Lema en cursiva" checked={ad.type.sloganItalic} def={A.type.sloganItalic} onChange={(v) => setType({ sloganItalic: v })} />
               <p className="text-[10px] leading-relaxed text-slate-500">Si el texto no cabe, el tamaño se reduce solo para que nada se desborde.</p>
             </>
           )}
@@ -261,7 +307,9 @@ export default function AdPanel({ ad, logo, heightCm, onAd, onLogo, onRandom, im
           {tab === 'layout' && (
             <>
               <div>
-                <FieldLabel>Marco / borde</FieldLabel>
+                <FieldLabel value={ad.frame} def={A.frame} onReset={(v) => setAd({ frame: v })}>
+                  Marco / borde
+                </FieldLabel>
                 <div className="grid grid-cols-2 gap-1.5">
                   {[
                     ['none', 'Sin borde'],
@@ -284,6 +332,7 @@ export default function AdPanel({ ad, logo, heightCm, onAd, onLogo, onRandom, im
                 <FieldLabel>Ubicaciones</FieldLabel>
                 <Segmented
                   value={ad.locStyle}
+                  def={A.locStyle}
                   onChange={(v) => setAd({ locStyle: v })}
                   options={[
                     { value: 'badges', label: 'Pastillas' },
@@ -292,7 +341,7 @@ export default function AdPanel({ ad, logo, heightCm, onAd, onLogo, onRandom, im
                   ]}
                 />
               </div>
-              <Toggle label="Separador decorativo" checked={ad.divider} onChange={(v) => setAd({ divider: v })} />
+              <Toggle label="Separador decorativo" checked={ad.divider} def={A.divider} onChange={(v) => setAd({ divider: v })} />
             </>
           )}
 
@@ -310,13 +359,22 @@ export default function AdPanel({ ad, logo, heightCm, onAd, onLogo, onRandom, im
                   </button>
                 ))}
               </div>
-              <div className="text-[11px] text-slate-500">Paleta actual: {ad.paletteName}</div>
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Paleta actual: {ad.paletteName}</span>
+                <button
+                  type="button"
+                  onClick={() => setAd({ colors: { ...A.colors }, paletteName: A.paletteName })}
+                  className="flex items-center gap-1 text-slate-400 hover:text-amber-300"
+                >
+                  <RotateCcw size={11} /> Colores iniciales
+                </button>
+              </div>
               <div className="grid grid-cols-1 gap-1.5">
-                <ColorField label="Fondo del banner" value={ad.colors.bg} onChange={setColor('bg')} />
-                <ColorField label="Color del título" value={ad.colors.title} onChange={setColor('title')} />
-                <ColorField label="Color del lema" value={ad.colors.slogan} onChange={setColor('slogan')} />
-                <ColorField label="Color de las ubicaciones" value={ad.colors.locations} onChange={setColor('locations')} />
-                <ColorField label="Color del logo SVG / bordes" value={ad.colors.accent} onChange={setColor('accent')} />
+                <ColorField label="Fondo del banner" value={ad.colors.bg} def={A.colors.bg} onChange={setColor('bg')} />
+                <ColorField label="Color del título" value={ad.colors.title} def={A.colors.title} onChange={setColor('title')} />
+                <ColorField label="Color del lema" value={ad.colors.slogan} def={A.colors.slogan} onChange={setColor('slogan')} />
+                <ColorField label="Color de las ubicaciones" value={ad.colors.locations} def={A.colors.locations} onChange={setColor('locations')} />
+                <ColorField label="Color del logo SVG / bordes" value={ad.colors.accent} def={A.colors.accent} onChange={setColor('accent')} />
               </div>
             </>
           )}

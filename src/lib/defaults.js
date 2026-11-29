@@ -1,4 +1,5 @@
 import { DEFAULT_AD } from './adDefaults';
+import { DEFAULT_PAGE } from './dimensions';
 
 export const DEFAULT_COLORS = {
   pageBg: '#ffffff',
@@ -16,6 +17,7 @@ export const DEFAULT_COLORS = {
 };
 
 export const DEFAULT_SETTINGS = {
+  page: DEFAULT_PAGE,
   sections: { top: 40, banner: 15, calendar: 45 },
   gapCm: 0.15,
   top: { fit: 'cover', zoom: 1, x: 50, y: 50, radius: 0, bg: '#e2e8f0' },

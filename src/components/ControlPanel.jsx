@@ -13,12 +13,15 @@ import {
   Loader2,
 } from 'lucide-react';
 import AdPanel from './AdPanel';
+import ConfigSection from './ConfigSection';
+import { DEFAULT_SETTINGS as D } from '../lib/defaults';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
-import { SECTION_LIMITS, CAL_MIN_CM, CAL_MAX_CM, EXPORT_PX, EXPORT_DPI, USABLE, pctToCm, cmToPct } from '../lib/dimensions';
+import { CAL_MIN_CM, CAL_MAX_CM, EXPORT_DPI, PAGE_PRESETS } from '../lib/dimensions';
+import PageSection from './PageSection';
 import { PALETTE_NAMES } from '../lib/colors';
 import { TYPE_LABELS, DAY_TYPES } from '../lib/holidays';
 
-function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm, bare = false }) {
+function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heightCm, usableW, bare = false }) {
   const inputRef = useRef(null);
   const set = (k) => (v) => onCfg({ ...cfg, [k]: v });
 
@@ -35,7 +38,7 @@ function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm, bare
     <>
       {!bare && (
         <div className="text-[11px] text-slate-500">
-          Área: {USABLE.w.toFixed(2)} × {heightCm.toFixed(2)} cm
+          Área: {usableW.toFixed(2)} × {heightCm.toFixed(2)} cm
         </div>
       )}
       <div className="flex gap-2">
@@ -64,6 +67,7 @@ function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm, bare
         <FieldLabel>Ajuste</FieldLabel>
         <Segmented
           value={cfg.fit}
+          def={defaults.fit}
           onChange={set('fit')}
           options={[
             { value: 'cover', label: 'Cubrir (cover)' },
@@ -71,13 +75,13 @@ function ImageControls({ title, icon, image, cfg, onImage, onCfg, heightCm, bare
           ]}
         />
       </div>
-      <Slider label="Zoom" min={1} max={3} step={0.01} value={cfg.zoom} onChange={set('zoom')} display={`${Math.round(cfg.zoom * 100)}%`} />
+      <Slider label="Zoom" min={1} max={3} step={0.01} value={cfg.zoom} def={defaults.zoom} onChange={set('zoom')} display={`${Math.round(cfg.zoom * 100)}%`} />
       <div className="grid grid-cols-2 gap-3">
-        <Slider label="Posición X" min={0} max={100} value={cfg.x} onChange={set('x')} display={`${cfg.x}%`} />
-        <Slider label="Posición Y" min={0} max={100} value={cfg.y} onChange={set('y')} display={`${cfg.y}%`} />
+        <Slider label="Posición X" min={0} max={100} value={cfg.x} def={defaults.x} onChange={set('x')} display={`${cfg.x}%`} />
+        <Slider label="Posición Y" min={0} max={100} value={cfg.y} def={defaults.y} onChange={set('y')} display={`${cfg.y}%`} />
       </div>
-      <Slider label="Bordes redondeados" min={0} max={1.5} step={0.05} value={cfg.radius} onChange={set('radius')} display={`${cfg.radius.toFixed(2)} cm`} />
-      <ColorField label="Fondo de la sección" value={cfg.bg} onChange={set('bg')} />
+      <Slider label="Bordes redondeados" min={0} max={1.5} step={0.05} value={cfg.radius} def={defaults.radius} onChange={set('radius')} display={`${cfg.radius.toFixed(2)} cm`} />
+      <ColorField label="Fondo de la sección" value={cfg.bg} def={defaults.bg} onChange={set('bg')} />
     </>
   );
   return bare ? body : (
@@ -96,14 +100,18 @@ export default function ControlPanel({
   onImage,
   onSettings,
   onSection,
+  onPage,
+  geo,
   onRandomPalette,
   onRandomAdPalette,
   onResetHolidays,
   onClearHolidays,
   onResetDesign,
   onExport,
+  config,
 }) {
   const { sections, colors, border } = settings;
+  const { pctToCm, cmToPct, limits, exportPx, usable } = geo;
   const setColor = (k) => (v) => onSettings({ ...settings, colors: { ...colors, [k]: v }, paletteName: 'Personalizado' });
   const setBorder = (k) => (v) => onSettings({ ...settings, border: { ...border, [k]: v } });
 
@@ -122,7 +130,10 @@ export default function ControlPanel({
           <CalendarDays className="text-amber-400" size={20} />
           <h1 className="font-display text-lg font-semibold tracking-wide text-white">Calendario 2027</h1>
         </div>
-        <p className="mt-0.5 text-[11px] text-slate-500">Oficio México · 21.59 × 34 cm · margen 0.5 cm · 300 DPI</p>
+        <p className="mt-0.5 text-[11px] text-slate-500">
+          {PAGE_PRESETS.find((x) => x.id === settings.page.preset)?.label} · {+(settings.page.w * 10).toFixed(1)} × {+(settings.page.h * 10).toFixed(1)} mm · margen{' '}
+          {settings.page.margin.toFixed(2)} cm · 300 DPI
+        </p>
       </header>
 
       <div className="panel-scroll flex-1 overflow-y-auto">
@@ -131,7 +142,9 @@ export default function ControlPanel({
           icon={ImageIcon}
           image={images.top}
           cfg={settings.top}
+          defaults={D.top}
           heightCm={pctToCm(sections.top)}
+          usableW={usable.w}
           onImage={(v) => onImage('top', v)}
           onCfg={(v) => onSettings({ ...settings, top: v })}
         />
@@ -139,6 +152,8 @@ export default function ControlPanel({
           ad={settings.ad}
           logo={images.logo}
           heightCm={pctToCm(sections.banner)}
+          usableW={usable.w}
+          gapCm={settings.gapCm}
           onAd={(ad) => onSettings({ ...settings, ad })}
           onLogo={(v) => onImage('logo', v)}
           onRandom={onRandomAdPalette}
@@ -147,12 +162,15 @@ export default function ControlPanel({
               bare
               image={images.banner}
               cfg={settings.banner}
+              defaults={D.banner}
               heightCm={pctToCm(sections.banner)}
               onImage={(v) => onImage('banner', v)}
               onCfg={(v) => onSettings({ ...settings, banner: v })}
             />
           }
         />
+
+        <PageSection page={settings.page} geo={geo} onPage={onPage} />
 
         <Section icon={Ruler} title="Proporciones de la hoja">
           <div className="flex h-3 overflow-hidden rounded-full">
@@ -169,17 +187,18 @@ export default function ControlPanel({
                   {s.label}
                 </span>
               }
-              min={SECTION_LIMITS[s.key].min}
-              max={SECTION_LIMITS[s.key].max}
+              min={limits[s.key].min}
+              max={limits[s.key].max}
               step={0.1}
               value={sections[s.key]}
+              def={D.sections[s.key]}
               onChange={(v) => onSection(s.key, v)}
               display={`${sections[s.key].toFixed(1)}% · ${pctToCm(sections[s.key]).toFixed(2)} cm`}
             />
           ))}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] text-slate-500">Calendario:</span>
-            {[CAL_MIN_CM, 14.85, 15.5, 16, CAL_MAX_CM].map((cm) => (
+            {[CAL_MIN_CM, 14.85, 15.5, 16, CAL_MAX_CM].filter((cm) => cmToPct(cm) <= limits.calendar.max + 1e-6).map((cm) => (
               <button
                 key={cm}
                 type="button"
@@ -200,6 +219,7 @@ export default function ControlPanel({
             max={0.5}
             step={0.05}
             value={settings.gapCm}
+            def={D.gapCm}
             onChange={(v) => onSettings({ ...settings, gapCm: v })}
             display={`${settings.gapCm.toFixed(2)} cm`}
           />
@@ -229,18 +249,18 @@ export default function ControlPanel({
           </div>
           <div className="text-[11px] text-slate-500">Paleta actual: {settings.paletteName}</div>
           <div className="grid grid-cols-2 gap-1.5">
-            <ColorField label="Fondo calendario" value={colors.calBg} onChange={setColor('calBg')} />
-            <ColorField label="Texto / números" value={colors.calText} onChange={setColor('calText')} />
-            <ColorField label="Barra de mes" value={colors.monthBar} onChange={setColor('monthBar')} />
-            <ColorField label="Texto barra mes" value={colors.monthBarText} onChange={setColor('monthBarText')} />
-            <ColorField label="Domingos" value={colors.sunday} onChange={setColor('sunday')} />
-            <ColorField label="Bordes" value={colors.border} onChange={setColor('border')} />
-            <ColorField label="Año 2027" value={colors.year} onChange={setColor('year')} />
-            <ColorField label="Estaciones" value={colors.accent} onChange={setColor('accent')} />
-            <ColorField label="Feriado oficial" value={colors.official} onChange={setColor('official')} />
-            <ColorField label="Feriado México" value={colors.mexico} onChange={setColor('mexico')} />
-            <ColorField label="Holiday USA" value={colors.usa} onChange={setColor('usa')} />
-            <ColorField label="Fondo hoja/margen" value={colors.pageBg} onChange={setColor('pageBg')} />
+            <ColorField label="Fondo calendario" value={colors.calBg} def={D.colors.calBg} onChange={setColor('calBg')} />
+            <ColorField label="Texto / números" value={colors.calText} def={D.colors.calText} onChange={setColor('calText')} />
+            <ColorField label="Barra de mes" value={colors.monthBar} def={D.colors.monthBar} onChange={setColor('monthBar')} />
+            <ColorField label="Texto barra mes" value={colors.monthBarText} def={D.colors.monthBarText} onChange={setColor('monthBarText')} />
+            <ColorField label="Domingos" value={colors.sunday} def={D.colors.sunday} onChange={setColor('sunday')} />
+            <ColorField label="Bordes" value={colors.border} def={D.colors.border} onChange={setColor('border')} />
+            <ColorField label="Año 2027" value={colors.year} def={D.colors.year} onChange={setColor('year')} />
+            <ColorField label="Estaciones" value={colors.accent} def={D.colors.accent} onChange={setColor('accent')} />
+            <ColorField label="Feriado oficial" value={colors.official} def={D.colors.official} onChange={setColor('official')} />
+            <ColorField label="Feriado México" value={colors.mexico} def={D.colors.mexico} onChange={setColor('mexico')} />
+            <ColorField label="Holiday USA" value={colors.usa} def={D.colors.usa} onChange={setColor('usa')} />
+            <ColorField label="Fondo hoja/margen" value={colors.pageBg} def={D.colors.pageBg} onChange={setColor('pageBg')} />
           </div>
         </Section>
 
@@ -249,6 +269,7 @@ export default function ControlPanel({
             <FieldLabel>Estilo de borde</FieldLabel>
             <Segmented
               value={border.style}
+              def={D.border.style}
               onChange={setBorder('style')}
               options={[
                 { value: 'solid', label: 'Sólido' },
@@ -258,13 +279,14 @@ export default function ControlPanel({
               ]}
             />
           </div>
-          <Slider label="Grosor de borde" min={0.25} max={3} step={0.25} value={border.width} onChange={setBorder('width')} display={`${border.width}px`} />
-          <Slider label="Redondeo de meses" min={0} max={12} step={1} value={border.radius} onChange={setBorder('radius')} display={`${border.radius}px`} />
-          <Toggle label="Cuadrícula entre días" checked={border.cellGrid} onChange={setBorder('cellGrid')} />
+          <Slider label="Grosor de borde" min={0.25} max={3} step={0.25} value={border.width} def={D.border.width} onChange={setBorder('width')} display={`${border.width}px`} />
+          <Slider label="Redondeo de meses" min={0} max={12} step={1} value={border.radius} def={D.border.radius} onChange={setBorder('radius')} display={`${border.radius}px`} />
+          <Toggle label="Cuadrícula entre días" checked={border.cellGrid} def={D.border.cellGrid} onChange={setBorder('cellGrid')} />
           <div>
             <FieldLabel>Barra del mes</FieldLabel>
             <Segmented
               value={settings.monthBarPos}
+              def={D.monthBarPos}
               onChange={(v) => onSettings({ ...settings, monthBarPos: v })}
               options={[
                 { value: 'top', label: 'Arriba' },
@@ -277,7 +299,7 @@ export default function ControlPanel({
             onClick={onResetDesign}
             className="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-amber-300"
           >
-            <RotateCcw size={12} /> Restablecer diseño predeterminado
+            <RotateCcw size={12} /> Restablecer diseño del calendario
           </button>
         </Section>
 
@@ -305,6 +327,8 @@ export default function ControlPanel({
             </button>
           </div>
         </Section>
+
+        <ConfigSection {...config} />
       </div>
 
       <footer className="border-t border-slate-800 bg-slate-950 p-4">
@@ -318,7 +342,7 @@ export default function ControlPanel({
           {exporting ? 'Generando PNG…' : 'Descargar PNG Alta Resolución (300 DPI)'}
         </button>
         <div className="mt-2 text-center text-[11px] text-slate-500">
-          {exportMsg || `${EXPORT_PX.w} × ${EXPORT_PX.h} px · ${EXPORT_DPI} DPI · incluye margen blanco de 0.5 cm`}
+          {exportMsg || `${exportPx.w} × ${exportPx.h} px · ${EXPORT_DPI} DPI · incluye margen de ${settings.page.margin.toFixed(2)} cm`}
         </div>
       </footer>
     </aside>

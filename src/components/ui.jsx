@@ -1,5 +1,29 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
+
+const same = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-6 : String(a).toLowerCase() === String(b).toLowerCase());
+
+/**
+ * Botón ↺ para volver un valor a su estado inicial. Solo aparece si el valor cambió
+ * (`def` = valor inicial; si es undefined no se muestra nada).
+ */
+export function ResetButton({ value, def, onReset, title = 'Restablecer valor inicial' }) {
+  if (def === undefined || same(value, def)) return null;
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onReset(def);
+      }}
+      className="flex-none rounded p-0.5 text-slate-500 hover:bg-slate-800 hover:text-amber-300"
+    >
+      <RotateCcw size={11} />
+    </button>
+  );
+}
 
 export function Section({ icon: Icon, title, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -19,12 +43,15 @@ export function Section({ icon: Icon, title, children, defaultOpen = true }) {
   );
 }
 
-export function Slider({ label, value, min, max, step = 1, onChange, display }) {
+export function Slider({ label, value, min, max, step = 1, onChange, display, def }) {
   return (
-    <label className="block">
-      <div className="mb-1 flex items-baseline justify-between gap-2 text-xs text-slate-400">
+    <div>
+      <div className="mb-1 flex items-center justify-between gap-2 text-xs text-slate-400">
         <span>{label}</span>
-        <span className="font-mono text-[11px] text-slate-200">{display ?? value}</span>
+        <span className="flex items-center gap-1">
+          <ResetButton value={value} def={def} onReset={onChange} />
+          <span className="font-mono text-[11px] text-slate-200">{display ?? value}</span>
+        </span>
       </div>
       <input
         type="range"
@@ -35,61 +62,76 @@ export function Slider({ label, value, min, max, step = 1, onChange, display }) 
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
       />
-    </label>
+    </div>
   );
 }
 
-export function ColorField({ label, value, onChange }) {
+export function ColorField({ label, value, onChange, def }) {
   return (
-    <label className="flex items-center gap-2 rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5">
+    <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5">
       <input
         type="color"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="h-6 w-7 flex-none cursor-pointer rounded border-0 bg-transparent p-0"
+        aria-label={label}
       />
       <span className="min-w-0 flex-1 truncate text-[11px] text-slate-300">{label}</span>
+      <ResetButton value={value} def={def} onReset={onChange} />
       <span className="font-mono text-[10px] uppercase text-slate-500">{value}</span>
-    </label>
-  );
-}
-
-export function Segmented({ options, value, onChange }) {
-  return (
-    <div className="flex rounded-md border border-slate-700 bg-slate-900 p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          onClick={() => onChange(o.value)}
-          className={`flex-1 rounded px-2 py-1 text-[11px] font-medium transition ${
-            value === o.value ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
     </div>
   );
 }
 
-export function Toggle({ label, checked, onChange }) {
+export function Segmented({ options, value, onChange, def }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 text-xs text-slate-300">
-      <span>{label}</span>
+    <div className="flex items-center gap-1">
+      <div className="flex flex-1 rounded-md border border-slate-700 bg-slate-900 p-0.5">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className={`flex-1 rounded px-2 py-1 text-[11px] font-medium transition ${
+              value === o.value ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <ResetButton value={value} def={def} onReset={onChange} />
+    </div>
+  );
+}
+
+export function Toggle({ label, checked, onChange, def }) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-xs text-slate-300">
+      <span className="flex items-center gap-1">
+        {label}
+        <ResetButton value={checked} def={def} onReset={onChange} />
+      </span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={typeof label === 'string' ? label : undefined}
         onClick={() => onChange(!checked)}
         className={`relative h-5 w-9 flex-none rounded-full transition ${checked ? 'bg-amber-500' : 'bg-slate-700'}`}
       >
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
       </button>
-    </label>
+    </div>
   );
 }
 
-export function FieldLabel({ children }) {
-  return <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">{children}</div>;
+/** Etiqueta de campo; con `value`/`def`/`onReset` muestra el botón ↺. */
+export function FieldLabel({ children, value, def, onReset }) {
+  return (
+    <div className="mb-1 flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+      <span>{children}</span>
+      {onReset && <ResetButton value={value} def={def} onReset={onReset} />}
+    </div>
+  );
 }
