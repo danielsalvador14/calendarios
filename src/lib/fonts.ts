@@ -24,8 +24,17 @@ import '@fontsource/lobster/latin-400.css';
 import '@fontsource/pacifico/latin-400.css';
 import '@fontsource/bebas-neue/latin-400.css';
 
-/** bold: peso a usar con "negrita"; null = la fuente solo tiene un peso (no se fuerza negrita sintética). */
-export const FONTS = [
+export interface FontDef {
+  name: string;
+  stack: string;
+  regular: number;
+  /** Peso a usar con "negrita"; null = la fuente solo tiene un peso (no se fuerza negrita sintética). */
+  bold: number | null;
+  body: number;
+  strong: number;
+}
+
+export const FONTS: readonly FontDef[] = [
   { name: 'Lobster', stack: '"Lobster", cursive', regular: 400, bold: null, body: 400, strong: 400 },
   { name: 'Pacifico', stack: '"Pacifico", cursive', regular: 400, bold: null, body: 400, strong: 400 },
   { name: 'Playfair Display', stack: '"Playfair Display", Georgia, serif', regular: 400, bold: 900, body: 400, strong: 700 },
@@ -37,4 +46,4 @@ export const FONTS = [
   { name: 'Bebas Neue', stack: '"Bebas Neue", "Arial Narrow", sans-serif', regular: 400, bold: null, body: 400, strong: 400 },
 ];
 
-export const getFont = (name) => FONTS.find((f) => f.name === name) ?? FONTS[5];
+export const getFont = (name: string): FontDef => FONTS.find((f) => f.name === name) ?? FONTS[5];

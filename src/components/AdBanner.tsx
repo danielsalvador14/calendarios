@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { MapPin } from 'lucide-react';
 import { PresetIcon } from './AdIcons';
 import { getFont } from '../lib/fonts';
@@ -6,6 +6,8 @@ import { CM_TO_PX } from '../lib/dimensions';
 import { mix, readableText } from '../lib/colors';
 import { ensureContrast } from '../lib/adDefaults';
 import { recolorSvg } from '../lib/svg';
+import type { FontDef } from '../lib/fonts';
+import type { AdFrame, AdSettings, Logo as LogoData } from '../lib/types';
 
 // Altura de referencia del diseño (px CSS). Todo se expresa en unidades u = altura / BASE.
 const BASE_H = 180;
@@ -14,7 +16,7 @@ const BASE_H = 180;
  * Factor de ajuste (≤ 1) que se recalcula tras cada render hasta que el contenido cabe.
  * measure() devuelve espacio_disponible / tamaño_contenido con el factor actual.
  */
-function useFit(measure) {
+function useFit(measure: () => number | null | undefined): number {
   const [k, setK] = useState(1);
   useLayoutEffect(() => {
     const r = measure();
@@ -38,20 +40,29 @@ function useFontsTick() {
   }, []);
 }
 
-function Logo({ ad, logo, color }) {
+function Logo({ ad, logo, color }: { ad: AdSettings; logo: LogoData | null; color: string }) {
   const markup = useMemo(() => {
     if (logo?.kind !== 'svg') return null;
     return ad.logo.recolor ? recolorSvg(logo.markup, color) : logo.markup;
   }, [logo, ad.logo.recolor, color]);
 
   if (ad.logo.source === 'upload' && logo) {
-    if (logo.kind === 'svg') return <div style={{ width: '100%', height: '100%' }} dangerouslySetInnerHTML={{ __html: markup }} />;
+    if (logo.kind === 'svg') return <div style={{ width: '100%', height: '100%' }} dangerouslySetInnerHTML={{ __html: markup ?? '' }} />;
     return <img src={logo.src} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', maxWidth: 'none' }} />;
   }
   return <PresetIcon name={ad.logo.preset} color={color} style={{ width: '100%', height: '100%', display: 'block' }} />;
 }
 
-function Locations({ ad, L, bodyStack, font, extraTop = 0 }) {
+interface LocationsProps {
+  ad: AdSettings;
+  /** Unidad de diseño (px) ya ajustada. */
+  L: number;
+  bodyStack: string;
+  font: FontDef;
+  extraTop?: number;
+}
+
+function Locations({ ad, L, bodyStack, font, extraTop = 0 }: LocationsProps) {
   const { colors, locStyle, type } = ad;
   const bs = type.bodySize / 100;
   const locs = ad.locations.filter((l) => l.day.trim() || l.place.trim());
@@ -146,7 +157,22 @@ function Locations({ ad, L, bodyStack, font, extraTop = 0 }) {
   );
 }
 
-export default function AdBanner({ heightCm, gapCm, ad, logo, pageBg }) {
+interface AdBannerProps {
+  heightCm: number;
+  gapCm: number;
+  ad: AdSettings;
+  logo: LogoData | null;
+  pageBg: string;
+}
+
+const FRAME_PAD: Record<AdFrame, { x: number; y: number }> = {
+  none: { x: 8, y: 6 },
+  double: { x: 12, y: 8 },
+  rounded: { x: 14, y: 9 },
+  stamp: { x: 22, y: 12 },
+};
+
+export default function AdBanner({ heightCm, gapCm, ad, logo, pageBg }: AdBannerProps) {
   useFontsTick();
   const { colors, type, frame } = ad;
   const u = ((heightCm - gapCm) * CM_TO_PX) / BASE_H;
@@ -154,26 +180,28 @@ export default function AdBanner({ heightCm, gapCm, ad, logo, pageBg }) {
   const titleFont = getFont(type.titleFont);
   const bodyFont = getFont(type.bodyFont);
 
-  const colOuter = useRef(null);
-  const colInner = useRef(null);
-  const titleRef = useRef(null);
+  const colOuter = useRef<HTMLDivElement>(null);
+  const colInner = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
 
   // Ajuste vertical de toda la columna de texto
   const vk = useFit(() => colOuter.current && colInner.current && colOuter.current.clientHeight / colInner.current.offsetHeight);
   // Ajuste horizontal solo del título (una línea)
   const tk = useFit(() => colOuter.current && titleRef.current && colOuter.current.clientWidth / titleRef.current.offsetWidth);
+  // (si algún nodo aún no existe, la medida es null y el factor no cambia)
 
   const L = u * vk;
 
   // ---- Marco ----
-  const frameStyle = {
+  const frameStyles: Record<AdFrame, CSSProperties> = {
     none: {},
     double: { border: `${4.5 * u}px double ${colors.accent}` },
     rounded: { border: `${2.2 * u}px solid ${colors.accent}`, borderRadius: 18 * u },
     stamp: { borderRadius: 7 * u },
-  }[frame];
-  const padX = { none: 8, double: 12, rounded: 14, stamp: 22 }[frame] * u;
-  const padY = { none: 6, double: 8, rounded: 9, stamp: 12 }[frame] * u;
+  };
+  const frameStyle = frameStyles[frame];
+  const padX = FRAME_PAD[frame].x * u;
+  const padY = FRAME_PAD[frame].y * u;
 
   const showLogo = ad.logo.source !== 'none' && !(ad.logo.source === 'upload' && !logo);
 
@@ -183,7 +211,7 @@ export default function AdBanner({ heightCm, gapCm, ad, logo, pageBg }) {
         {frame === 'stamp' && (
           <>
             <div style={{ position: 'absolute', inset: 5 * u, border: `${1.6 * u}px dashed ${colors.accent}`, borderRadius: 5 * u }} />
-            {['left', 'right'].map((side) => (
+            {(['left', 'right'] as const).map((side) => (
               <div
                 key={side}
                 style={{

@@ -1,6 +1,6 @@
 export const YEAR = 2027;
 
-export const MONTHS = [
+export const MONTHS: readonly { es: string; en: string }[] = [
   { es: 'ENERO', en: 'jan' },
   { es: 'FEBRERO', en: 'feb' },
   { es: 'MARZO', en: 'mar' },
@@ -18,12 +18,19 @@ export const MONTHS = [
 export const WEEK_ES = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 export const WEEK_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-export const SEASONS = [
+export type SeasonKey = 'spring' | 'summer' | 'autumn' | 'winter';
+
+export const SEASONS: readonly { date: string; label: string; key: SeasonKey }[] = [
   { date: 'MAR 20', label: 'Inicia Primavera', key: 'spring' },
   { date: 'JUN 21', label: 'Inicia Verano', key: 'summer' },
   { date: 'SEP 23', label: 'Inicia Otoño', key: 'autumn' },
   { date: 'DIC 21', label: 'Inicia Invierno', key: 'winter' },
 ];
+
+/** Días de una celda: [] vacía, [d] un día, [d, d+7] celda dividida. */
+export type DayCellDays = number[];
+/** 5 filas × 7 columnas. */
+export type MonthGrid = DayCellDays[][];
 
 /**
  * Genera la cuadrícula de un mes con objetos Date reales.
@@ -33,13 +40,13 @@ export const SEASONS = [
  *   [d, d+7]  -> celda dividida (la 6ª semana se pliega sobre la 5ª, ej. 24/31)
  * monthIndex: 0-11
  */
-export function buildMonth(year, monthIndex) {
+export function buildMonth(year: number, monthIndex: number): MonthGrid {
   const firstWeekday = new Date(year, monthIndex, 1).getDay(); // 0 = domingo
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  const cells = Array(42).fill(null);
+  const cells = Array<number | null>(42).fill(null);
   for (let d = 1; d <= daysInMonth; d++) cells[firstWeekday + d - 1] = d;
 
-  const rows = [];
+  const rows: MonthGrid = [];
   for (let r = 0; r < 5; r++) {
     rows.push(cells.slice(r * 7, r * 7 + 7).map((d) => (d ? [d] : [])));
   }
@@ -50,4 +57,4 @@ export function buildMonth(year, monthIndex) {
   return rows;
 }
 
-export const buildYear = (year = YEAR) => MONTHS.map((_, i) => buildMonth(year, i));
+export const buildYear = (year: number = YEAR): MonthGrid[] => MONTHS.map((_, i) => buildMonth(year, i));

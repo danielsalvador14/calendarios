@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { Section, Slider, FieldLabel } from './ui';
-import { PAGE_PRESETS, PAGE_LIMITS, DEFAULT_PAGE } from '../lib/dimensions';
+import { PAGE_PRESETS, PAGE_LIMITS, DEFAULT_PAGE, type Geometry } from '../lib/dimensions';
+import type { Page } from '../lib/types';
 
-const mm = (cm) => `${+(cm * 10).toFixed(1)}`;
-const inch = (cm) => (cm / 2.54).toFixed(2);
+const mm = (cm: number): string => `${+(cm * 10).toFixed(1)}`;
+const inch = (cm: number): string => (cm / 2.54).toFixed(2);
 
 const inputCls =
   'w-full min-w-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-100 focus:border-amber-500 focus:outline-none';
 
 /** Campo numérico en mm que solo aplica el valor al salir del campo o con Enter (para poder escribir libremente). */
-function MmField({ label, valueCm, minCm, maxCm, onCommit }) {
+interface MmFieldProps {
+  label: string;
+  valueCm: number;
+  minCm: number;
+  maxCm: number;
+  onCommit: (cm: number) => void;
+}
+
+function MmField({ label, valueCm, minCm, maxCm, onCommit }: MmFieldProps) {
   const [draft, setDraft] = useState(mm(valueCm));
   useEffect(() => setDraft(mm(valueCm)), [valueCm]);
   const commit = () => {
@@ -39,13 +48,19 @@ function MmField({ label, valueCm, minCm, maxCm, onCommit }) {
   );
 }
 
-export default function PageSection({ page, geo, onPage }) {
+interface PageSectionProps {
+  page: Page;
+  geo: Geometry;
+  onPage: (page: Page) => void;
+}
+
+export default function PageSection({ page, geo, onPage }: PageSectionProps) {
   const maxMargin = Math.min(PAGE_LIMITS.maxMargin, page.w / 4, page.h / 4);
   const isDefault = page.preset === DEFAULT_PAGE.preset && page.w === DEFAULT_PAGE.w && page.h === DEFAULT_PAGE.h;
 
-  const choosePreset = (id) => {
+  const choosePreset = (id: string) => {
     const p = PAGE_PRESETS.find((x) => x.id === id);
-    if (!p || p.id === 'custom') return onPage({ ...page, preset: 'custom' });
+    if (!p || p.w === null || p.h === null) return onPage({ ...page, preset: 'custom' });
     onPage({ ...page, preset: p.id, w: p.w, h: p.h, margin: Math.min(page.margin, p.w / 4, p.h / 4) });
   };
 
@@ -59,7 +74,7 @@ export default function PageSection({ page, geo, onPage }) {
           {PAGE_PRESETS.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
-              {p.w ? ` — ${mm(p.w)} × ${mm(p.h)} mm (${inch(p.w)}″ × ${inch(p.h)}″)` : ''}
+              {p.w && p.h ? ` — ${mm(p.w)} × ${mm(p.h)} mm (${inch(p.w)}″ × ${inch(p.h)}″)` : ''}
             </option>
           ))}
         </select>

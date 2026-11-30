@@ -1,12 +1,15 @@
-import { memo, useMemo } from 'react';
-import { Flower2, Sun, Leaf, Snowflake } from 'lucide-react';
-import { MONTHS, WEEK_ES, WEEK_EN, SEASONS, YEAR, buildYear } from '../lib/calendar';
+import { memo, useMemo, type CSSProperties } from 'react';
+import { Flower2, Sun, Leaf, Snowflake, type LucideIcon } from 'lucide-react';
+import { MONTHS, WEEK_ES, WEEK_EN, SEASONS, YEAR, buildYear, type DayCellDays, type MonthGrid, type SeasonKey } from '../lib/calendar';
 import { TYPE_LABELS, DAY_TYPES, dayKey } from '../lib/holidays';
 import { readableText, mix } from '../lib/colors';
+import type { BorderCfg, CalendarColors, DayType, Holidays, MonthBarPos, Settings } from '../lib/types';
 
-const SEASON_ICONS = { spring: Flower2, summer: Sun, autumn: Leaf, winter: Snowflake };
+type ToggleDay = (month1: number, day: number) => void;
 
-function Header({ colors }) {
+const SEASON_ICONS: Record<SeasonKey, LucideIcon> = { spring: Flower2, summer: Sun, autumn: Leaf, winter: Snowflake };
+
+function Header({ colors }: { colors: CalendarColors }) {
   return (
     <div className="flex items-center justify-between gap-3" style={{ height: '1.3cm', flex: 'none', padding: '0 0.08cm' }}>
       {/* Leyenda */}
@@ -49,8 +52,21 @@ function Header({ colors }) {
   );
 }
 
-function DayCell({ days, month1, col, row, holidays, colors, line, cellGrid, onToggle, interactive }) {
-  const cellStyle = {
+interface DayCellProps {
+  days: DayCellDays;
+  month1: number;
+  col: number;
+  row: number;
+  holidays: Holidays;
+  colors: CalendarColors;
+  line: string;
+  cellGrid: boolean;
+  onToggle: ToggleDay;
+  interactive: boolean;
+}
+
+function DayCell({ days, month1, col, row, holidays, colors, line, cellGrid, onToggle, interactive }: DayCellProps) {
+  const cellStyle: CSSProperties = {
     position: 'relative',
     minWidth: 0,
     minHeight: 0,
@@ -83,7 +99,7 @@ function DayCell({ days, month1, col, row, holidays, colors, line, cellGrid, onT
   const [a, b] = days;
   const ta = holidays[dayKey(month1, a)];
   const tb = holidays[dayKey(month1, b)];
-  const half = (day, t, clip, pos) => (
+  const half = (day: number, t: DayType | undefined, clip: string, pos: CSSProperties) => (
     <div
       onClick={() => onToggle(month1, day)}
       title={interactive ? 'Clic para cambiar tipo de día' : undefined}
@@ -115,7 +131,18 @@ function DayCell({ days, month1, col, row, holidays, colors, line, cellGrid, onT
   );
 }
 
-function Month({ index, rows, holidays, colors, border, barPos, onToggle, interactive }) {
+interface MonthProps {
+  index: number;
+  rows: MonthGrid;
+  holidays: Holidays;
+  colors: CalendarColors;
+  border: BorderCfg;
+  barPos: MonthBarPos;
+  onToggle: ToggleDay;
+  interactive: boolean;
+}
+
+function Month({ index, rows, holidays, colors, border, barPos, onToggle, interactive }: MonthProps) {
   const month1 = index + 1;
   const bw = border.style === 'none' ? 0 : border.width;
   const line = bw ? `${bw}px ${border.style} ${colors.border}` : 'none';
@@ -188,7 +215,15 @@ function Month({ index, rows, holidays, colors, border, barPos, onToggle, intera
   );
 }
 
-function CalendarBlock({ heightCm, settings, holidays, onToggleDay, interactive }) {
+interface CalendarBlockProps {
+  heightCm: number;
+  settings: Settings;
+  holidays: Holidays;
+  onToggleDay: ToggleDay;
+  interactive: boolean;
+}
+
+function CalendarBlock({ heightCm, settings, holidays, onToggleDay, interactive }: CalendarBlockProps) {
   const year = useMemo(() => buildYear(), []);
   const { colors, border, monthBarPos } = settings;
 

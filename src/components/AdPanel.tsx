@@ -1,15 +1,16 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Megaphone, Plus, Trash2, ChevronUp, ChevronDown, Shuffle, Upload, Ban, RotateCcw } from 'lucide-react';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
 import { PRESET_ICONS, PresetIcon } from './AdIcons';
 import { FONTS } from '../lib/fonts';
 import { AD_PALETTE_NAMES, WEEKDAYS, newId, DEFAULT_AD as A } from '../lib/adDefaults';
 import { sanitizeSvg } from '../lib/svg';
+import type { AdColors, AdFrame, AdLocation, AdLogoCfg, AdSettings, AdType, Logo } from '../lib/types';
 
 const inputCls =
   'w-full min-w-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none';
 
-function FontSelect({ value, onChange }) {
+function FontSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls} style={{ fontFamily: FONTS.find((f) => f.name === value)?.stack }}>
       {FONTS.map((f) => (
@@ -22,9 +23,9 @@ function FontSelect({ value, onChange }) {
   );
 }
 
-function LocationsEditor({ locations, onChange }) {
-  const update = (i, patch) => onChange(locations.map((l, j) => (j === i ? { ...l, ...patch } : l)));
-  const move = (i, d) => {
+function LocationsEditor({ locations, onChange }: { locations: AdLocation[]; onChange: (locations: AdLocation[]) => void }) {
+  const update = (i: number, patch: Partial<AdLocation>) => onChange(locations.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const move = (i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= locations.length) return;
     const next = [...locations];
@@ -80,12 +81,19 @@ function LocationsEditor({ locations, onChange }) {
   );
 }
 
-function LogoTab({ ad, logo, setAd, onLogo }) {
-  const fileRef = useRef(null);
-  const [error, setError] = useState('');
-  const setLogo = (patch) => setAd({ logo: { ...ad.logo, ...patch } });
+interface LogoTabProps {
+  ad: AdSettings;
+  logo: Logo | null;
+  setAd: (patch: Partial<AdSettings>) => void;
+  onLogo: (logo: Logo | null) => void;
+}
 
-  const handleFile = (e) => {
+function LogoTab({ ad, logo, setAd, onLogo }: LogoTabProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  const setLogo = (patch: Partial<AdLogoCfg>) => setAd({ logo: { ...ad.logo, ...patch } });
+
+  const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -93,19 +101,20 @@ function LogoTab({ ad, logo, setAd, onLogo }) {
     const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
     const reader = new FileReader();
     reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
       try {
-        if (isSvg) onLogo({ kind: 'svg', markup: sanitizeSvg(reader.result), name: file.name });
-        else onLogo({ kind: 'img', src: reader.result, name: file.name });
+        if (isSvg) onLogo({ kind: 'svg', markup: sanitizeSvg(result), name: file.name });
+        else onLogo({ kind: 'img', src: result, name: file.name });
         setLogo({ source: 'upload' });
       } catch (err) {
-        setError(err.message);
+        setError(err instanceof Error ? err.message : String(err));
       }
     };
     if (isSvg) reader.readAsText(file);
     else reader.readAsDataURL(file);
   };
 
-  const tile = (active) =>
+  const tile = (active: boolean) =>
     `flex aspect-square flex-col items-center justify-center gap-1 rounded-md border p-1.5 text-[9px] leading-tight ${
       active ? 'border-amber-500 bg-amber-500/10 text-amber-200' : 'border-slate-700 text-slate-400 hover:border-slate-500'
     }`;
@@ -185,7 +194,9 @@ function LogoTab({ ad, logo, setAd, onLogo }) {
   );
 }
 
-const TABS = [
+type Tab = 'content' | 'logo' | 'type' | 'layout' | 'colors';
+
+const TABS: readonly { value: Tab; label: string }[] = [
   { value: 'content', label: 'Textos' },
   { value: 'logo', label: 'Logo' },
   { value: 'type', label: 'Fuentes' },
@@ -193,18 +204,38 @@ const TABS = [
   { value: 'colors', label: 'Colores' },
 ];
 
-export default function AdPanel({ ad, logo, heightCm, gapCm = 0, onAd, onLogo, onRandom, imageControls }) {
-  const [tab, setTab] = useState('content');
-  const setAd = (patch) => onAd({ ...ad, ...patch });
-  const setType = (patch) => setAd({ type: { ...ad.type, ...patch } });
-  const setColor = (k) => (v) => setAd({ colors: { ...ad.colors, [k]: v }, paletteName: 'Personalizado' });
-  const setSpacing = (k) => (v) => setAd({ spacing: { ...ad.spacing, [k]: v } });
+const FRAMES: readonly [AdFrame, string][] = [
+  ['none', 'Sin borde'],
+  ['double', 'Doble línea clásica'],
+  ['rounded', 'Esquinas redondeadas'],
+  ['stamp', 'Etiqueta / sello'],
+];
+
+interface AdPanelProps {
+  ad: AdSettings;
+  logo: Logo | null;
+  heightCm: number;
+  usableW: number;
+  gapCm?: number;
+  onAd: (ad: AdSettings) => void;
+  onLogo: (logo: Logo | null) => void;
+  onRandom: (name?: string) => void;
+  /** Controles de imagen que se muestran en modo "Imagen propia". */
+  imageControls: ReactNode;
+}
+
+export default function AdPanel({ ad, logo, heightCm, usableW, gapCm = 0, onAd, onLogo, onRandom, imageControls }: AdPanelProps) {
+  const [tab, setTab] = useState<Tab>('content');
+  const setAd = (patch: Partial<AdSettings>) => onAd({ ...ad, ...patch });
+  const setType = (patch: Partial<AdType>) => setAd({ type: { ...ad.type, ...patch } });
+  const setColor = (k: keyof AdColors) => (v: string) => setAd({ colors: { ...ad.colors, [k]: v }, paletteName: 'Personalizado' });
+  const setSpacing = (k: keyof AdSettings['spacing']) => (v: number) => setAd({ spacing: { ...ad.spacing, [k]: v } });
   // Equivalencia aproximada en mm (1 unidad = altura del banner / 180)
-  const toMm = (v) => `${v > 0 ? '+' : ''}${((v * (heightCm - gapCm) * 10) / 180).toFixed(1)} mm`;
+  const toMm = (v: number) => `${v > 0 ? '+' : ''}${((v * (heightCm - gapCm) * 10) / 180).toFixed(1)} mm`;
 
   return (
     <Section icon={Megaphone} title="Banner Publicitario">
-      <div className="text-[11px] text-slate-500">Área: 20.59 × {heightCm.toFixed(2)} cm · el diseño escala con la altura</div>
+      <div className="text-[11px] text-slate-500">Área: {usableW.toFixed(2)} × {heightCm.toFixed(2)} cm · el diseño escala con la altura</div>
       <Segmented
         value={ad.mode}
         def={A.mode}
@@ -311,12 +342,7 @@ export default function AdPanel({ ad, logo, heightCm, gapCm = 0, onAd, onLogo, o
                   Marco / borde
                 </FieldLabel>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    ['none', 'Sin borde'],
-                    ['double', 'Doble línea clásica'],
-                    ['rounded', 'Esquinas redondeadas'],
-                    ['stamp', 'Etiqueta / sello'],
-                  ].map(([v, label]) => (
+                  {FRAMES.map(([v, label]) => (
                     <button
                       key={v}
                       type="button"

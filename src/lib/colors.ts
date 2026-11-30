@@ -1,23 +1,24 @@
 // Utilidades de color + generador de paletas armónicas.
+import type { CalendarColors } from './types';
 
-export function hsl(h, s, l) {
+export function hsl(h: number, s: number, l: number): string {
   h = ((h % 360) + 360) % 360;
   s = Math.min(100, Math.max(0, s)) / 100;
   l = Math.min(100, Math.max(0, l)) / 100;
-  const k = (n) => (n + h / 30) % 12;
+  const k = (n: number) => (n + h / 30) % 12;
   const a = s * Math.min(l, 1 - l);
-  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
   return '#' + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
 }
 
-function hexToRgb(hex) {
+function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
   const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
   const n = parseInt(full, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export function luminance(hex) {
+export function luminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex).map((v) => {
     v /= 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -25,33 +26,36 @@ export function luminance(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export function contrast(a, b) {
+export function contrast(a: string, b: string): number {
   const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
 /** Texto blanco salvo que el fondo sea demasiado claro. */
-export function readableText(bg, dark = '#111827') {
+export function readableText(bg: string, dark = '#111827'): string {
   return contrast(bg, '#ffffff') >= 2.6 ? '#ffffff' : dark;
 }
 
 /** Mezcla un color con otro (t = 0..1). */
-export function mix(a, b, t) {
+export function mix(a: string, b: string, t: number): string {
   const A = hexToRgb(a);
   const B = hexToRgb(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-const rand = (a, b) => a + Math.random() * (b - a);
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+export const rand = (a: number, b: number): number => a + Math.random() * (b - a);
+export const pick = <T>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
-const holidaySet = (l = 42) => ({
+/** Colores que define cada generador (el fondo de hoja no se toca y el texto de la barra se deriva). */
+type GeneratedColors = Omit<CalendarColors, 'pageBg' | 'monthBarText'>;
+
+const holidaySet = (l = 42): Pick<CalendarColors, 'official' | 'mexico' | 'usa'> => ({
   official: hsl(rand(350, 360), rand(72, 82), l),
   mexico: hsl(rand(132, 150), rand(50, 62), l - 8),
   usa: hsl(rand(210, 224), rand(65, 78), l - 2),
 });
 
-const GENERATORS = {
+const GENERATORS: Record<string, () => GeneratedColors> = {
   'Cálido': () => {
     const h = rand(0, 40);
     return {
@@ -146,16 +150,20 @@ const GENERATORS = {
   },
 };
 
-export const PALETTE_NAMES = Object.keys(GENERATORS);
+export const PALETTE_NAMES: readonly string[] = Object.keys(GENERATORS);
 
-export function generatePalette(name = pick(PALETTE_NAMES)) {
-  const c = GENERATORS[name]();
+export interface GeneratedPalette {
+  name: string;
+  colors: Omit<CalendarColors, 'pageBg'>;
+  /** Redondeo de meses sugerido (px). */
+  radius: number;
+}
+
+export function generatePalette(name: string = pick(PALETTE_NAMES)): GeneratedPalette {
+  const c = (GENERATORS[name] ?? GENERATORS[PALETTE_NAMES[0]])();
   return {
     name,
-    colors: {
-      ...c,
-      monthBarText: readableText(c.monthBar),
-      radius: pick([0, 2, 4, 6]),
-    },
+    colors: { ...c, monthBarText: readableText(c.monthBar) },
+    radius: pick([0, 2, 4, 6]),
   };
 }

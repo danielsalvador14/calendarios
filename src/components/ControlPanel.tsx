@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ChangeEvent } from 'react';
 import {
   Image as ImageIcon,
   Ruler,
@@ -11,25 +11,44 @@ import {
   Trash2,
   RotateCcw,
   Loader2,
+  type LucideIcon,
 } from 'lucide-react';
 import AdPanel from './AdPanel';
-import ConfigSection from './ConfigSection';
+import ConfigSection, { type ConfigActions } from './ConfigSection';
 import { DEFAULT_SETTINGS as D } from '../lib/defaults';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
-import { CAL_MIN_CM, CAL_MAX_CM, EXPORT_DPI, PAGE_PRESETS } from '../lib/dimensions';
+import { CAL_MIN_CM, CAL_MAX_CM, EXPORT_DPI, PAGE_PRESETS, type Geometry } from '../lib/dimensions';
 import PageSection from './PageSection';
 import { PALETTE_NAMES } from '../lib/colors';
 import { TYPE_LABELS, DAY_TYPES } from '../lib/holidays';
+import type { BorderCfg, CalendarColors, DayType, Holidays, ImageCfg, ImageKey, Images, Page, SectionKey, Settings } from '../lib/types';
 
-function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heightCm, usableW, bare = false }) {
-  const inputRef = useRef(null);
-  const set = (k) => (v) => onCfg({ ...cfg, [k]: v });
+interface ImageControlsProps {
+  title?: string;
+  icon?: LucideIcon;
+  image: string | null;
+  cfg: ImageCfg;
+  defaults: ImageCfg;
+  onImage: (dataUrl: string | null) => void;
+  onCfg: (cfg: ImageCfg) => void;
+  heightCm: number;
+  /** Requerido salvo con `bare` (sin encabezado ni medidas). */
+  usableW?: number;
+  bare?: boolean;
+}
 
-  const handleFile = (e) => {
+function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heightCm, usableW = 0, bare = false }: ImageControlsProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const set =
+    <K extends keyof ImageCfg>(k: K) =>
+    (v: ImageCfg[K]) =>
+      onCfg({ ...cfg, [k]: v });
+
+  const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => onImage(reader.result);
+    reader.onload = () => onImage(typeof reader.result === 'string' ? reader.result : null);
     reader.readAsDataURL(file);
     e.target.value = '';
   };
@@ -65,7 +84,7 @@ function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heig
 
       <div>
         <FieldLabel>Ajuste</FieldLabel>
-        <Segmented
+        <Segmented<ImageCfg['fit']>
           value={cfg.fit}
           def={defaults.fit}
           onChange={set('fit')}
@@ -91,6 +110,26 @@ function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heig
   );
 }
 
+interface ControlPanelProps {
+  settings: Settings;
+  images: Images;
+  holidays: Holidays;
+  exporting: boolean;
+  exportMsg: string;
+  onImage: <K extends ImageKey>(key: K, value: Images[K]) => void;
+  onSettings: (settings: Settings) => void;
+  onSection: (key: SectionKey, pct: number) => void;
+  onPage: (page: Page) => void;
+  geo: Geometry;
+  onRandomPalette: (name?: string) => void;
+  onRandomAdPalette: (name?: string) => void;
+  onResetHolidays: () => void;
+  onClearHolidays: () => void;
+  onResetDesign: () => void;
+  onExport: () => void;
+  config: ConfigActions;
+}
+
 export default function ControlPanel({
   settings,
   images,
@@ -109,15 +148,18 @@ export default function ControlPanel({
   onResetDesign,
   onExport,
   config,
-}) {
+}: ControlPanelProps) {
   const { sections, colors, border } = settings;
   const { pctToCm, cmToPct, limits, exportPx, usable } = geo;
-  const setColor = (k) => (v) => onSettings({ ...settings, colors: { ...colors, [k]: v }, paletteName: 'Personalizado' });
-  const setBorder = (k) => (v) => onSettings({ ...settings, border: { ...border, [k]: v } });
+  const setColor = (k: keyof CalendarColors) => (v: string) => onSettings({ ...settings, colors: { ...colors, [k]: v }, paletteName: 'Personalizado' });
+  const setBorder =
+    <K extends keyof BorderCfg>(k: K) =>
+    (v: BorderCfg[K]) =>
+      onSettings({ ...settings, border: { ...border, [k]: v } });
 
-  const counts = DAY_TYPES.reduce((acc, t) => ({ ...acc, [t]: Object.values(holidays).filter((v) => v === t).length }), {});
+  const counts = Object.fromEntries(DAY_TYPES.map((t) => [t, Object.values(holidays).filter((v) => v === t).length])) as Record<DayType, number>;
 
-  const sectionRows = [
+  const sectionRows: { key: SectionKey; label: string; color: string }[] = [
     { key: 'top', label: 'Imagen principal', color: 'bg-sky-500' },
     { key: 'banner', label: 'Banner publicidad', color: 'bg-fuchsia-500' },
     { key: 'calendar', label: 'Calendario', color: 'bg-amber-500' },

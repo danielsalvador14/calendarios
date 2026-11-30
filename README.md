@@ -1,13 +1,13 @@
 # calendarios
 
-Diseñador de calendario promocional 2027 (React + Vite + Tailwind) con exportación PNG a 300 DPI lista para imprenta.
+Diseñador de calendario promocional 2027 (React + TypeScript + Vite + Tailwind) con exportación PNG a 300 DPI lista para imprenta.
 
 ## Uso
 
 ```bash
 npm install
 npm run dev      # abre http://localhost:5173
-npm run build    # versión de producción en dist/
+npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
 ```
 
 ## Especificaciones
@@ -26,27 +26,28 @@ npm run build    # versión de producción en dist/
 
 ```
 src/
-  App.jsx                 estado global, vista previa escalada, exportación
+  App.tsx                  estado global, vista previa escalada, exportación
   components/
-    Sheet.jsx             hoja a tamaño real en cm (nodo que se exporta)
-    ImageSection.jsx      sección de imagen (cover/contain, zoom, posición, redondeo)
-    AdBanner.jsx          banner publicitario dinámico (escala con la altura, auto-ajuste de texto)
-    AdPanel.jsx           editor del banner (textos, logo, fuentes, diseño, colores)
-    AdIcons.jsx           íconos SVG del giro (trigo, semillas, costal, báscula, canasta, mazorca)
-    CalendarBlock.jsx     encabezado + 12 meses, celdas divididas 24/31
-    ControlPanel.jsx      panel lateral
-    ConfigSection.jsx     descargar / cargar configuración y restablecer todo
-    PageSection.jsx       tamaño de hoja y margen exterior
-    ui.jsx                controles reutilizables
+    Sheet.tsx              hoja a tamaño real en cm (nodo que se exporta)
+    ImageSection.tsx       sección de imagen (cover/contain, zoom, posición, redondeo)
+    AdBanner.tsx           banner publicitario dinámico (escala con la altura, auto-ajuste de texto)
+    AdPanel.tsx            editor del banner (textos, logo, fuentes, diseño, colores)
+    AdIcons.tsx            íconos SVG del giro (trigo, semillas, costal, báscula, canasta, mazorca)
+    CalendarBlock.tsx      encabezado + 12 meses, celdas divididas 24/31
+    ControlPanel.tsx       panel lateral
+    ConfigSection.tsx      descargar / cargar configuración y restablecer todo
+    PageSection.tsx        tamaño de hoja y margen exterior
+    ui.tsx                 controles reutilizables
   lib/
-    calendar.js           generación de meses con Date (5 filas fijas)
-    holidays.js           feriados 2027 precargados y ciclo de estados
-    colors.js             utilidades de color y paletas aleatorias
-    dimensions.js         medidas, límites y reparto de porcentajes
-    exportPng.js          html-to-image + inserción de 300 DPI en el PNG
-    defaults.js           configuración por defecto
-    adDefaults.js         datos del negocio precargados y paletas del banner
-    fonts.js              Google Fonts auto-hospedadas (Fontsource)
-    svg.js                limpieza y recoloreado de SVG subidos
-    config.js             exportar / importar / validar la configuración .json
+    calendar.ts            generación de meses con Date (5 filas fijas)
+    holidays.ts            feriados 2027 precargados y ciclo de estados
+    colors.ts              utilidades de color y paletas aleatorias
+    dimensions.ts          medidas, límites y reparto de porcentajes
+    exportPng.ts           html-to-image + inserción de 300 DPI en el PNG
+    defaults.ts            configuración por defecto
+    adDefaults.ts          datos del negocio precargados y paletas del banner
+    fonts.ts               Google Fonts auto-hospedadas (Fontsource)
+    svg.ts                 limpieza y recoloreado de SVG subidos
+    config.ts              exportar / importar / validar la configuración .json
+    types.ts               modelo de dominio (tipos de Settings, Page, AdSettings, etc.)
 ```

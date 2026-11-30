@@ -4,46 +4,54 @@ import Sheet from './components/Sheet';
 import ControlPanel from './components/ControlPanel';
 import { DEFAULT_SETTINGS } from './lib/defaults';
 import { DEFAULT_HOLIDAYS, dayKey, nextType } from './lib/holidays';
-import { normalizeSettings, sanitizeHolidays, buildConfig, parseConfig, downloadJson } from './lib/config';
+import type { ConfigActions } from './components/ConfigSection';
+import { normalizeSettings, sanitizeHolidays, sanitizeLogo, buildConfig, parseConfig, downloadJson } from './lib/config';
+import { isRecord } from './lib/defaults';
 import { generatePalette } from './lib/colors';
 import { generateAdPalette } from './lib/adDefaults';
 import { CM_TO_PX, getGeometry, refitSections, setSectionPct } from './lib/dimensions';
 import { exportSheetPng } from './lib/exportPng';
+import type { DayType, Holidays, ImageKey, Images, Logo, Page, SectionKey, Settings } from './lib/types';
 
 const STORAGE_KEY = 'calendario2027:v1';
 const LOGO_KEY = 'calendario2027:logo';
 
-function loadLogo() {
+/** Lee y parsea JSON de localStorage; null si no existe, no es JSON o no hay almacenamiento. */
+function readStorage(key: string): unknown {
   try {
-    const raw = localStorage.getItem(LOGO_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
-function loadSaved() {
+function loadLogo(): Logo | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    return sanitizeLogo(readStorage(LOGO_KEY));
   } catch {
     return null;
   }
+}
+
+function loadSaved(): { settings?: unknown; holidays?: unknown } | null {
+  const saved = readStorage(STORAGE_KEY);
+  return isRecord(saved) ? saved : null;
 }
 
 export default function App() {
   const [saved] = useState(loadSaved);
-  const [settings, setSettings] = useState(() => normalizeSettings(saved?.settings));
-  const [holidays, setHolidays] = useState(() => (saved?.holidays ? sanitizeHolidays(saved.holidays) : { ...DEFAULT_HOLIDAYS }));
-  const [images, setImages] = useState(() => ({ top: null, banner: null, logo: loadLogo() }));
+  const [settings, setSettings] = useState<Settings>(() => normalizeSettings(saved?.settings));
+  const [holidays, setHolidays] = useState<Holidays>(() => (saved?.holidays ? sanitizeHolidays(saved.holidays) : { ...DEFAULT_HOLIDAYS }));
+  const [images, setImages] = useState<Images>(() => ({ top: null, banner: null, logo: loadLogo() }));
   const [exporting, setExporting] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
-  const [zoom, setZoom] = useState(null); // null = ajustar a la ventana
+  const [zoom, setZoom] = useState<number | null>(null); // null = ajustar a la ventana
   const [viewport, setViewport] = useState({ width: 800, height: 900 });
   const [showGuides, setShowGuides] = useState(true);
 
-  const sheetRef = useRef(null);
-  const viewportRef = useRef(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -79,10 +87,10 @@ export default function App() {
   const fitScale = Math.max(0.1, Math.min((viewport.width - 64) / geo.sheetPx.w, (viewport.height - 64) / geo.sheetPx.h));
   const scale = zoom ?? fitScale;
 
-  const toggleDay = useCallback((month1, day) => {
+  const toggleDay = useCallback((month1: number, day: number) => {
     setHolidays((h) => {
       const k = dayKey(month1, day);
-      const t = nextType(h[k]);
+      const t: DayType | null = nextType(h[k]);
       const next = { ...h };
       if (t) next[k] = t;
       else delete next[k];
@@ -90,18 +98,17 @@ export default function App() {
     });
   }, []);
 
-  const onSection = useCallback((key, value) => {
+  const onSection = useCallback((key: SectionKey, value: number) => {
     setSettings((s) => ({ ...s, sections: setSectionPct(s.sections, key, value, getGeometry(s.page).limits) }));
   }, []);
 
   // Cambiar tamaño de hoja o margen conserva la altura del calendario en cm (dentro de 14–17 cm)
-  const onPage = useCallback((page) => {
+  const onPage = useCallback((page: Page) => {
     setSettings((s) => ({ ...s, page, sections: refitSections(s.sections, s.page, page) }));
   }, []);
 
-  const onRandomPalette = useCallback((name) => {
-    const { name: paletteName, colors: generated } = generatePalette(name);
-    const { radius, ...colors } = generated;
+  const onRandomPalette = useCallback((name?: string) => {
+    const { name: paletteName, colors, radius } = generatePalette(name);
     setSettings((s) => ({
       ...s,
       paletteName,
@@ -110,13 +117,13 @@ export default function App() {
     }));
   }, []);
 
-  const onRandomAdPalette = useCallback((name) => {
+  const onRandomAdPalette = useCallback((name?: string) => {
     const { name: paletteName, colors } = generateAdPalette(name);
     setSettings((s) => ({ ...s, ad: { ...s.ad, paletteName, colors } }));
   }, []);
 
   // ---- Configuración (.json) ----
-  const config = {
+  const config: ConfigActions = {
     hasPhotos: Boolean(images.top || images.banner),
     onDownload: (includePhotos) => {
       const stamp = new Date().toISOString().slice(0, 10);
@@ -143,7 +150,7 @@ export default function App() {
     setExporting(true);
     setExportMsg('');
     // Espera un frame para desactivar los estilos interactivos (hover) antes de capturar
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     try {
       const { width, height } = await exportSheetPng(sheetRef.current, {
         exportPx: geo.exportPx,
@@ -170,7 +177,7 @@ export default function App() {
         holidays={holidays}
         exporting={exporting}
         exportMsg={exportMsg}
-        onImage={(key, v) => setImages((im) => ({ ...im, [key]: v }))}
+        onImage={<K extends ImageKey>(key: K, v: Images[K]) => setImages((im) => ({ ...im, [key]: v }))}
         onSettings={setSettings}
         onSection={onSection}
         onPage={onPage}

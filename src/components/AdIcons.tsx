@@ -1,8 +1,14 @@
 // Íconos SVG prediseñados del giro (semillas y cereales). Todos usan `fill` = color elegido.
 
-const grain = 'M0,-12 C7,-6 7,6 0,12 C-7,6 -7,-6 0,-12Z';
+import type { ComponentType, CSSProperties } from 'react';
 
-function Wheat({ color }) {
+interface IconProps {
+  color: string;
+}
+
+const grain ='M0,-12 C7,-6 7,6 0,12 C-7,6 -7,-6 0,-12Z';
+
+function Wheat({ color }: IconProps) {
   return (
     <g fill={color}>
       <rect x="30.6" y="16" width="2.8" height="46" rx="1.4" />
@@ -18,7 +24,7 @@ function Wheat({ color }) {
   );
 }
 
-function Seeds({ color }) {
+function Seeds({ color }: IconProps) {
   const seeds = [
     [21, 18, -30],
     [43, 16, 28],
@@ -36,7 +42,7 @@ function Seeds({ color }) {
   );
 }
 
-function Sack({ color }) {
+function Sack({ color }: IconProps) {
   return (
     <g fill={color}>
       <path d="M25 6 C28 9 30 10 32 8 C34 10 36 9 39 6 L41 17 L23 17 Z" />
@@ -51,7 +57,7 @@ function Sack({ color }) {
   );
 }
 
-function Scale({ color }) {
+function Scale({ color }: IconProps) {
   return (
     <g fill={color} stroke={color}>
       <circle cx="32" cy="9" r="4" stroke="none" />
@@ -68,7 +74,7 @@ function Scale({ color }) {
   );
 }
 
-function Basket({ color }) {
+function Basket({ color }: IconProps) {
   return (
     <g fill={color} fillRule="evenodd">
       <path d="M13 30 C13 5 51 5 51 30 L46 30 C46 12 18 12 18 30 Z" />
@@ -78,7 +84,7 @@ function Basket({ color }) {
   );
 }
 
-function Corn({ color }) {
+function Corn({ color }: IconProps) {
   return (
     <g fill={color} fillRule="evenodd">
       <path d="M32 4 C40 4 43 16 43 30 C43 42 39 50 32 52 C25 50 21 42 21 30 C21 16 24 4 32 4 Z M27 12 h10 v2 h-10z M25.5 19 h13 v2 h-13z M25 26 h14 v2 h-14z M25 33 h14 v2 h-14z M25.5 40 h13 v2 h-13z M31 8 v40 h2 v-40z" />
@@ -88,7 +94,7 @@ function Corn({ color }) {
   );
 }
 
-export const PRESET_ICONS = {
+export const PRESET_ICONS: Record<string, { label: string; Comp: ComponentType<IconProps> }> = {
   wheat: { label: 'Espiga de trigo', Comp: Wheat },
   seeds: { label: 'Semillas', Comp: Seeds },
   sack: { label: 'Costal de granos', Comp: Sack },
@@ -97,7 +103,15 @@ export const PRESET_ICONS = {
   corn: { label: 'Mazorca', Comp: Corn },
 };
 
-export function PresetIcon({ name, color, className, style }) {
+interface PresetIconProps {
+  /** Clave de PRESET_ICONS; si no existe se usa la espiga. */
+  name: string;
+  color: string;
+  className?: string;
+  style?: CSSProperties;
+}
+
+export function PresetIcon({ name, color, className, style }: PresetIconProps) {
   const Comp = PRESET_ICONS[name]?.Comp ?? Wheat;
   return (
     <svg viewBox="0 0 64 64" className={className} style={style} preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
