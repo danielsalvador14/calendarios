@@ -63,9 +63,11 @@ Fix:Corrige feriados duplicados al cargar configuración
 ## 6. Código
 
 - Idioma: interfaz, comentarios y documentación en **español**.
-- Stack: React 19 + Vite + Tailwind 4, JavaScript (ES modules, sin TypeScript).
+- Stack: React 19 + Vite + Tailwind 4, TypeScript en modo estricto (`.ts` / `.tsx`).
+  Los tipos del dominio viven en `src/lib/types.ts`. Prohibido `any`, `@ts-ignore`
+  y `@ts-expect-error`: si el compilador se queja, se corrige el tipo o el código.
 - Lógica pura (medidas, colores, fechas, saneado) en `src/lib/`; componentes en
-  `src/components/`. Los controles reutilizables viven en `src/components/ui.jsx`.
+  `src/components/`. Los controles reutilizables viven en `src/components/ui.tsx`.
 - Todo dato que entra desde fuera (`.json` de configuración, `localStorage`,
   SVG subidos) se valida y sanea (`normalizeSettings`, `sanitizeSvg`, etc.)
   antes de usarse.
@@ -78,7 +80,7 @@ Fix:Corrige feriados duplicados al cargar configuración
 ## 7. Antes de abrir el merge request
 
 - [ ] El branch sigue el formato de nombre y está rebaseado sobre `main`.
-- [ ] `npm run build` termina sin errores.
+- [ ] `npm run build` termina sin errores (incluye el chequeo de tipos `tsc`).
 - [ ] El cambio se probó en `npm run dev` (incluida la exportación PNG si se tocó
       la hoja, el banner o el calendario).
 - [ ] `README.md` actualizado si cambió el uso, las especificaciones o la estructura.

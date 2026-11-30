@@ -2,9 +2,20 @@ import { forwardRef } from 'react';
 import ImageSection from './ImageSection';
 import CalendarBlock from './CalendarBlock';
 import AdBanner from './AdBanner';
+import type { Geometry } from '../lib/dimensions';
+import type { Holidays, Images, Settings } from '../lib/types';
+
+interface SheetProps {
+  settings: Settings;
+  geo: Geometry;
+  images: Images;
+  holidays: Holidays;
+  onToggleDay: (month1: number, day: number) => void;
+  interactive: boolean;
+}
 
 /** Hoja a tamaño real (unidades cm). Es el nodo que se exporta a PNG. */
-const Sheet = forwardRef(function Sheet({ settings, geo, images, holidays, onToggleDay, interactive }, ref) {
+const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet({ settings, geo, images, holidays, onToggleDay, interactive }, ref) {
   const { sections, gapCm, colors, page } = settings;
   const { pctToCm } = geo;
 

@@ -1,14 +1,23 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { Settings2, FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { Section, Toggle } from './ui';
 
-export default function ConfigSection({ onDownload, onLoad, onResetAll, hasPhotos }) {
-  const fileRef = useRef(null);
+/** Acciones de configuración (.json) que provee App. */
+export interface ConfigActions {
+  hasPhotos: boolean;
+  onDownload: (includePhotos: boolean) => void;
+  /** Aplica el archivo y devuelve un resumen ("con logo, con fotos"); lanza Error con mensaje para el usuario. */
+  onLoad: (file: File) => Promise<string>;
+  onResetAll: () => void;
+}
+
+export default function ConfigSection({ onDownload, onLoad, onResetAll, hasPhotos }: ConfigActions) {
+  const fileRef = useRef<HTMLInputElement>(null);
   const [includePhotos, setIncludePhotos] = useState(false);
-  const [msg, setMsg] = useState(null); // { ok: boolean, text: string }
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const handleFile = async (e) => {
+  const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -16,7 +25,7 @@ export default function ConfigSection({ onDownload, onLoad, onResetAll, hasPhoto
       const info = await onLoad(file);
       setMsg({ ok: true, text: `✔ Configuración cargada: ${file.name}${info ? ` · ${info}` : ''}` });
     } catch (err) {
-      setMsg({ ok: false, text: `✖ ${err.message}` });
+      setMsg({ ok: false, text: `✖ ${err instanceof Error ? err.message : String(err)}` });
     }
   };
 

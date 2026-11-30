@@ -12,14 +12,14 @@ const CRC_TABLE = (() => {
   return t;
 })();
 
-function crc32(bytes) {
+function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
   for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
 /** Inserta pHYs tras IHDR para que el software de imprenta lea 300 DPI (21.59 x 34 cm). */
-function pngWithDpi(dataUrl, dpi) {
+function pngWithDpi(dataUrl: string, dpi: number): Blob {
   const bin = atob(dataUrl.split(',')[1]);
   const src = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) src[i] = bin.charCodeAt(i);
@@ -42,7 +42,7 @@ function pngWithDpi(dataUrl, dpi) {
   return new Blob([out], { type: 'image/png' });
 }
 
-function download(blob, filename) {
+function download(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -53,7 +53,18 @@ function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export async function exportSheetPng(node, { exportPx, dpi = 300, filename = 'calendario-2027.png', backgroundColor = '#ffffff' }) {
+export interface ExportOptions {
+  /** Tamaño final en píxeles a la resolución de exportación. */
+  exportPx: { w: number; h: number };
+  dpi?: number;
+  filename?: string;
+  backgroundColor?: string;
+}
+
+export async function exportSheetPng(
+  node: HTMLElement,
+  { exportPx, dpi = 300, filename = 'calendario-2027.png', backgroundColor = '#ffffff' }: ExportOptions,
+): Promise<{ width: number; height: number }> {
   if (document.fonts?.ready) await document.fonts.ready;
 
   const width = node.offsetWidth;
@@ -69,7 +80,7 @@ export async function exportSheetPng(node, { exportPx, dpi = 300, filename = 'ca
     canvasHeight: ((exportPx.h + 0.001) * CSS_DPI) / dpi,
     pixelRatio: dpi / CSS_DPI,
     style: { transform: 'none', margin: '0' },
-    filter: (n) => !(n instanceof HTMLElement && n.dataset.exportIgnore !== undefined),
+    filter: (n: HTMLElement) => !(n instanceof HTMLElement && n.dataset.exportIgnore !== undefined),
   };
 
   // Primera pasada de "calentamiento": html-to-image a veces omite imágenes/fuentes en la primera captura.

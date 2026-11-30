@@ -1,6 +1,15 @@
 import { ImageIcon } from 'lucide-react';
+import type { ImageCfg } from '../lib/types';
 
-export default function ImageSection({ heightCm, gapCm, image, cfg, placeholder }) {
+interface ImageSectionProps {
+  heightCm: number;
+  gapCm: number;
+  image: string | null;
+  cfg: ImageCfg;
+  placeholder: string;
+}
+
+export default function ImageSection({ heightCm, gapCm, image, cfg, placeholder }: ImageSectionProps) {
   return (
     <div style={{ height: `${heightCm}cm`, paddingBottom: `${gapCm}cm`, flex: 'none', boxSizing: 'border-box' }}>
       <div

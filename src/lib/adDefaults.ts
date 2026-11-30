@@ -1,12 +1,13 @@
-import { hsl, contrast, luminance, mix } from './colors';
+import { hsl, contrast, luminance, mix, pick, rand } from './colors';
+import type { AdColors, AdSettings } from './types';
 
 let seq = 0;
-export const newId = () => `loc-${Date.now().toString(36)}-${(seq++).toString(36)}`;
+export const newId = (): string => `loc-${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
 export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
-export const DEFAULT_AD = {
-  mode: 'design', // 'design' | 'image'
+export const DEFAULT_AD: AdSettings = {
+  mode: 'design',
   name: 'Semillas y Cereales Nacho',
   slogan: 'Hacemos clientes para hacer amigos.',
   locations: [
@@ -26,10 +27,9 @@ export const DEFAULT_AD = {
     bodySize: 100,
     sloganItalic: true,
   },
-  // Espaciado vertical extra (en unidades del diseño; escala con la altura del banner)
   spacing: { nameSlogan: 2, sloganInfo: 0 },
-  frame: 'double', // 'none' | 'double' | 'rounded' | 'stamp'
-  locStyle: 'badges', // 'badges' | 'columns' | 'list'
+  frame: 'double',
+  locStyle: 'badges',
   divider: true,
   colors: {
     bg: '#fbf3e1',
@@ -42,7 +42,7 @@ export const DEFAULT_AD = {
 };
 
 /** Ajusta `fg` hacia blanco o negro hasta alcanzar el contraste mínimo sobre `bg`. */
-export function ensureContrast(fg, bg, min = 4.5) {
+export function ensureContrast(fg: string, bg: string, min = 4.5): string {
   if (contrast(fg, bg) >= min) return fg;
   const target = luminance(bg) > 0.35 ? '#000000' : '#ffffff';
   for (let t = 0.1; t <= 1.001; t += 0.1) {
@@ -52,10 +52,7 @@ export function ensureContrast(fg, bg, min = 4.5) {
   return target;
 }
 
-const rand = (a, b) => a + Math.random() * (b - a);
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
-const AD_GENERATORS = {
+const AD_GENERATORS: Record<string, () => AdColors> = {
   'Tierra y trigo': () => {
     const h = rand(30, 45);
     return { bg: hsl(h, rand(60, 80), rand(91, 95)), title: hsl(rand(12, 24), 70, 26), slogan: hsl(rand(22, 32), 65, 32), locations: hsl(25, 45, 18), accent: hsl(rand(32, 40), 80, 40) };
@@ -75,12 +72,12 @@ const AD_GENERATORS = {
   'Café y crema': () => ({ bg: hsl(rand(20, 30), rand(35, 45), rand(15, 20)), title: hsl(rand(38, 46), 85, 68), slogan: hsl(38, 50, 86), locations: '#f8f1e4', accent: hsl(rand(32, 40), 80, 55) }),
 };
 
-export const AD_PALETTE_NAMES = Object.keys(AD_GENERATORS);
+export const AD_PALETTE_NAMES: readonly string[] = Object.keys(AD_GENERATORS);
 
-export function generateAdPalette(name = pick(AD_PALETTE_NAMES)) {
-  const c = AD_GENERATORS[name]();
+export function generateAdPalette(name: string = pick(AD_PALETTE_NAMES)): { name: string; colors: AdColors } {
+  const c = (AD_GENERATORS[name] ?? AD_GENERATORS[AD_PALETTE_NAMES[0]])();
   // Garantiza legibilidad para impresión
-  const colors = {
+  const colors: AdColors = {
     bg: c.bg,
     title: ensureContrast(c.title, c.bg, 4.5),
     slogan: ensureContrast(c.slogan, c.bg, 4.5),

@@ -12,11 +12,14 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 
-import './lib/fonts.js';
+import './lib/fonts';
 import './index.css';
-import App from './App.jsx';
+import App from './App';
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root');
+if (!root) throw new Error('No se encontró el elemento #root');
+
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,
