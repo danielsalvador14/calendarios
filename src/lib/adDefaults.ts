@@ -17,7 +17,7 @@ export const DEFAULT_AD: AdSettings = {
     { id: 'l4', day: 'Viernes', place: 'Jardines de los Poetas' },
     { id: 'l5', day: 'Domingo', place: 'Palmita' },
   ],
-  logo: { source: 'preset', preset: 'wheat', size: 78, position: 'left', recolor: true },
+  logo: { source: 'preset', preset: 'brand', size: 100, position: 'left', recolor: true },
   type: {
     titleFont: 'Lobster',
     titleSize: 100,

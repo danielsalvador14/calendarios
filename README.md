@@ -17,7 +17,7 @@ npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
 - 3 secciones (imagen / banner / calendario) con sliders que siempre suman 100 %; calendario limitado a 14–17 cm.
 - Exportación a 360, 720 o 1440 DPI del tamaño elegido (Oficio México a 360 DPI: 3060 × 4819 px) con metadato pHYs, para que el software de imprenta lo abra a tamaño real.
 - Clic sobre cualquier día: Normal → Feriado Oficial → Feriado México → Holiday USA.
-- Banner publicitario dinámico: nombre, lema, ubicaciones de tianguis (agregar/eliminar/reordenar), logo SVG/PNG o íconos prediseñados recoloreables, 9 Google Fonts, 4 marcos, 3 estilos de ubicaciones y paletas aleatorias con contraste garantizado. También admite una imagen propia en lugar del diseño.
+- Banner publicitario dinámico: nombre, lema, ubicaciones de tianguis (agregar/eliminar/reordenar), logo de la marca como primer ícono prediseñado y valor por defecto (`src/assets/logo.svg`, al 100 % de la altura), logo SVG/PNG propio o íconos prediseñados recoloreables, 9 Google Fonts, 4 marcos, 3 estilos de ubicaciones y paletas aleatorias con contraste garantizado. También admite una imagen propia en lugar del diseño.
 - El diseño, los feriados y el logo se guardan automáticamente en el navegador (las fotos de las secciones no).
 - Cada control tiene un botón ↺ (aparece solo si el valor cambió) para volver a su valor inicial; también hay "Restablecer TODO".
 - Sección **Configuración**: descarga todos los valores en un `.json` (opcionalmente con las fotos) y vuelve a cargarlos. Los archivos de versiones anteriores se completan con los valores por defecto.
@@ -32,7 +32,7 @@ src/
     ImageSection.tsx       sección de imagen (cover/contain, zoom, posición, redondeo)
     AdBanner.tsx           banner publicitario dinámico (escala con la altura, auto-ajuste de texto)
     AdPanel.tsx            editor del banner (textos, logo, fuentes, diseño, colores)
-    AdIcons.tsx            íconos SVG del giro (trigo, semillas, costal, báscula, canasta, mazorca)
+    AdIcons.tsx            íconos SVG del giro (logo de la marca, trigo, semillas, costal, báscula, canasta, mazorca)
     CalendarBlock.tsx      encabezado + 12 meses, celdas divididas 24/31
     ControlPanel.tsx       panel lateral
     ConfigSection.tsx      descargar / cargar configuración y restablecer todo
@@ -48,6 +48,9 @@ src/
     adDefaults.ts          datos del negocio precargados y paletas del banner
     fonts.ts               Google Fonts auto-hospedadas (Fontsource)
     svg.ts                 limpieza y recoloreado de SVG subidos
+    defaultLogo.ts         carga y recolorea el logo de la marca
     config.ts              exportar / importar / validar la configuración .json
     types.ts               modelo de dominio (tipos de Settings, Page, AdSettings, etc.)
+  assets/
+    logo.svg               logo por defecto (reemplázalo para cambiar el logo de fábrica)
 ```
