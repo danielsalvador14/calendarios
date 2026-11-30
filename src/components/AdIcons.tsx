@@ -1,9 +1,16 @@
 // Íconos SVG prediseñados del giro (semillas y cereales). Todos usan `fill` = color elegido.
 
-import type { ComponentType, CSSProperties } from 'react';
+import { useMemo, type ComponentType, type CSSProperties } from 'react';
+import { brandLogoMarkup } from '../lib/defaultLogo';
 
 interface IconProps {
   color: string;
+}
+
+/** Logo de la marca: el SVG saneado ocupa todo el lienzo 64×64 (anidado, con su propio viewBox). */
+function Brand({ color }: IconProps) {
+  const markup = useMemo(() => brandLogoMarkup(color), [color]);
+  return <g dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
 const grain ='M0,-12 C7,-6 7,6 0,12 C-7,6 -7,-6 0,-12Z';
@@ -95,6 +102,7 @@ function Corn({ color }: IconProps) {
 }
 
 export const PRESET_ICONS: Record<string, { label: string; Comp: ComponentType<IconProps> }> = {
+  brand: { label: 'Logo de la marca', Comp: Brand },
   wheat: { label: 'Espiga de trigo', Comp: Wheat },
   seeds: { label: 'Semillas', Comp: Seeds },
   sack: { label: 'Costal de granos', Comp: Sack },
