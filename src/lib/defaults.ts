@@ -1,5 +1,5 @@
 import { DEFAULT_AD } from './adDefaults';
-import { DEFAULT_PAGE } from './dimensions';
+import { DEFAULT_EXPORT_DPI, DEFAULT_PAGE } from './dimensions';
 import type { CalendarColors, Settings } from './types';
 
 export const DEFAULT_COLORS: CalendarColors = {
@@ -19,6 +19,7 @@ export const DEFAULT_COLORS: CalendarColors = {
 
 export const DEFAULT_SETTINGS: Settings = {
   page: DEFAULT_PAGE,
+  exportDpi: DEFAULT_EXPORT_DPI,
   sections: { top: 40, banner: 15, calendar: 45 },
   gapCm: 0.15,
   top: { fit: 'cover', zoom: 1, x: 50, y: 50, radius: 0, bg: '#e2e8f0' },

@@ -83,7 +83,7 @@ export default function App() {
     return () => ro.disconnect();
   }, []);
 
-  const geo = useMemo(() => getGeometry(settings.page), [settings.page]);
+  const geo = useMemo(() => getGeometry(settings.page, settings.exportDpi), [settings.page, settings.exportDpi]);
   const fitScale = Math.max(0.1, Math.min((viewport.width - 64) / geo.sheetPx.w, (viewport.height - 64) / geo.sheetPx.h));
   const scale = zoom ?? fitScale;
 
@@ -154,11 +154,11 @@ export default function App() {
     try {
       const { width, height } = await exportSheetPng(sheetRef.current, {
         exportPx: geo.exportPx,
-        dpi: 300,
-        filename: `calendario-2027-${Math.round(settings.page.w * 10)}x${Math.round(settings.page.h * 10)}mm-300dpi.png`,
+        dpi: geo.exportDpi,
+        filename: `calendario-2027-${Math.round(settings.page.w * 10)}x${Math.round(settings.page.h * 10)}mm-${geo.exportDpi}dpi.png`,
         backgroundColor: settings.colors.pageBg,
       });
-      setExportMsg(`✔ Exportado: ${width} × ${height} px a 300 DPI`);
+      setExportMsg(`✔ Exportado: ${width} × ${height} px a ${geo.exportDpi} DPI`);
     } catch (err) {
       console.error(err);
       setExportMsg('✖ Error al exportar. Revisa la consola (imágenes muy grandes pueden fallar).');
@@ -191,6 +191,7 @@ export default function App() {
             ...DEFAULT_SETTINGS,
             ad: s.ad,
             page: s.page,
+            exportDpi: s.exportDpi,
             sections: setSectionPct(DEFAULT_SETTINGS.sections, 'calendar', DEFAULT_SETTINGS.sections.calendar, getGeometry(s.page).limits),
           }))
         }

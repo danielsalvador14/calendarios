@@ -17,7 +17,7 @@ import AdPanel from './AdPanel';
 import ConfigSection, { type ConfigActions } from './ConfigSection';
 import { DEFAULT_SETTINGS as D } from '../lib/defaults';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
-import { CAL_MIN_CM, CAL_MAX_CM, EXPORT_DPI, PAGE_PRESETS, type Geometry } from '../lib/dimensions';
+import { CAL_MIN_CM, CAL_MAX_CM, EXPORT_DPI_OPTIONS, PAGE_PRESETS, exceedsCanvasLimit, type Geometry } from '../lib/dimensions';
 import PageSection from './PageSection';
 import { PALETTE_NAMES } from '../lib/colors';
 import { TYPE_LABELS, DAY_TYPES } from '../lib/holidays';
@@ -150,7 +150,8 @@ export default function ControlPanel({
   config,
 }: ControlPanelProps) {
   const { sections, colors, border } = settings;
-  const { pctToCm, cmToPct, limits, exportPx, usable } = geo;
+  const { pctToCm, cmToPct, limits, exportPx, exportDpi, usable } = geo;
+  const tooBig = exceedsCanvasLimit(exportPx);
   const setColor = (k: keyof CalendarColors) => (v: string) => onSettings({ ...settings, colors: { ...colors, [k]: v }, paletteName: 'Personalizado' });
   const setBorder =
     <K extends keyof BorderCfg>(k: K) =>
@@ -174,7 +175,7 @@ export default function ControlPanel({
         </div>
         <p className="mt-0.5 text-[11px] text-slate-500">
           {PAGE_PRESETS.find((x) => x.id === settings.page.preset)?.label} · {+(settings.page.w * 10).toFixed(1)} × {+(settings.page.h * 10).toFixed(1)} mm · margen{' '}
-          {settings.page.margin.toFixed(2)} cm · 300 DPI
+          {settings.page.margin.toFixed(2)} cm · {exportDpi} DPI
         </p>
       </header>
 
@@ -374,6 +375,20 @@ export default function ControlPanel({
       </div>
 
       <footer className="border-t border-slate-800 bg-slate-950 p-4">
+        <div className="mb-3 space-y-1">
+          <div className="text-[11px] text-slate-400">Calidad de exportación</div>
+          <Segmented
+            options={EXPORT_DPI_OPTIONS.map((dpi) => ({ value: dpi, label: `${dpi} DPI` }))}
+            value={settings.exportDpi}
+            def={D.exportDpi}
+            onChange={(exportDpi) => onSettings({ ...settings, exportDpi })}
+          />
+          {tooBig && (
+            <div className="text-[11px] text-amber-300/90">
+              Ojo: {exportPx.w} × {exportPx.h} px puede exceder el límite del navegador y fallar; prueba una resolución menor.
+            </div>
+          )}
+        </div>
         <button
           type="button"
           onClick={onExport}
@@ -381,10 +396,10 @@ export default function ControlPanel({
           className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 px-3 py-3 text-sm font-semibold text-white shadow hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-70"
         >
           {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-          {exporting ? 'Generando PNG…' : 'Descargar PNG Alta Resolución (300 DPI)'}
+          {exporting ? 'Generando PNG…' : `Descargar PNG Alta Resolución (${exportDpi} DPI)`}
         </button>
         <div className="mt-2 text-center text-[11px] text-slate-500">
-          {exportMsg || `${exportPx.w} × ${exportPx.h} px · ${EXPORT_DPI} DPI · incluye margen de ${settings.page.margin.toFixed(2)} cm`}
+          {exportMsg || `${exportPx.w} × ${exportPx.h} px · ${exportDpi} DPI · incluye margen de ${settings.page.margin.toFixed(2)} cm`}
         </div>
       </footer>
     </aside>

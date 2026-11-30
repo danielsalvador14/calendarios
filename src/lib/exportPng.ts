@@ -1,5 +1,5 @@
 import { toPng } from 'html-to-image';
-import { CSS_DPI } from './dimensions';
+import { CSS_DPI, DEFAULT_EXPORT_DPI } from './dimensions';
 
 // ---- CRC32 para escribir el chunk pHYs (resolución física) en el PNG ----
 const CRC_TABLE = (() => {
@@ -18,7 +18,7 @@ function crc32(bytes: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** Inserta pHYs tras IHDR para que el software de imprenta lea 300 DPI (21.59 x 34 cm). */
+/** Inserta pHYs tras IHDR para que el software de imprenta lea la resolución elegida (tamaño físico real). */
 function pngWithDpi(dataUrl: string, dpi: number): Blob {
   const bin = atob(dataUrl.split(',')[1]);
   const src = new Uint8Array(bin.length);
@@ -63,7 +63,7 @@ export interface ExportOptions {
 
 export async function exportSheetPng(
   node: HTMLElement,
-  { exportPx, dpi = 300, filename = 'calendario-2027.png', backgroundColor = '#ffffff' }: ExportOptions,
+  { exportPx, dpi = DEFAULT_EXPORT_DPI, filename = 'calendario-2027.png', backgroundColor = '#ffffff' }: ExportOptions,
 ): Promise<{ width: number; height: number }> {
   if (document.fonts?.ready) await document.fonts.ready;
 
@@ -74,7 +74,7 @@ export async function exportSheetPng(
     backgroundColor,
     width,
     height,
-    // Tamaño exacto del lienzo final: ancho x alto de la hoja a 300 DPI
+    // Tamaño exacto del lienzo final: ancho x alto de la hoja a la resolución elegida
     // (+0.001 evita que el redondeo de coma flotante trunque un píxel: 4015.999 -> 4015)
     canvasWidth: ((exportPx.w + 0.001) * CSS_DPI) / dpi,
     canvasHeight: ((exportPx.h + 0.001) * CSS_DPI) / dpi,

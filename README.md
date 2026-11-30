@@ -1,6 +1,6 @@
 # calendarios
 
-Diseñador de calendario promocional 2027 (React + TypeScript + Vite + Tailwind) con exportación PNG a 300 DPI lista para imprenta.
+Diseñador de calendario promocional 2027 (React + TypeScript + Vite + Tailwind) con exportación PNG configurable (360, 720 o 1440 DPI) lista para imprenta.
 
 ## Uso
 
@@ -15,7 +15,7 @@ npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
 - Tamaño de hoja seleccionable: Oficio México 216 × 340 mm (predeterminado), 215 × 315 mm, Oficio/Folio F4 216 × 330 mm, Legal, Carta o personalizado.
 - Margen exterior configurable (0–3 cm, predeterminado 0.5 cm). Al cambiar hoja o margen, el calendario conserva su altura en cm.
 - 3 secciones (imagen / banner / calendario) con sliders que siempre suman 100 %; calendario limitado a 14–17 cm.
-- Exportación a 300 DPI del tamaño elegido (Oficio México: 2550 × 4016 px) con metadato pHYs, para que el software de imprenta lo abra a tamaño real.
+- Exportación a 360, 720 o 1440 DPI del tamaño elegido (Oficio México a 360 DPI: 3060 × 4819 px) con metadato pHYs, para que el software de imprenta lo abra a tamaño real.
 - Clic sobre cualquier día: Normal → Feriado Oficial → Feriado México → Holiday USA.
 - Banner publicitario dinámico: nombre, lema, ubicaciones de tianguis (agregar/eliminar/reordenar), logo SVG/PNG o íconos prediseñados recoloreables, 9 Google Fonts, 4 marcos, 3 estilos de ubicaciones y paletas aleatorias con contraste garantizado. También admite una imagen propia en lugar del diseño.
 - El diseño, los feriados y el logo se guardan automáticamente en el navegador (las fotos de las secciones no).
@@ -43,7 +43,7 @@ src/
     holidays.ts            feriados 2027 precargados y ciclo de estados
     colors.ts              utilidades de color y paletas aleatorias
     dimensions.ts          medidas, límites y reparto de porcentajes
-    exportPng.ts           html-to-image + inserción de 300 DPI en el PNG
+    exportPng.ts           html-to-image + inserción de los DPI elegidos en el PNG
     defaults.ts            configuración por defecto
     adDefaults.ts          datos del negocio precargados y paletas del banner
     fonts.ts               Google Fonts auto-hospedadas (Fontsource)

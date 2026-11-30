@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Diseñador de calendario promocional 2027 (React 19 + TypeScript + Vite +
-Tailwind 4) con exportación PNG a 300 DPI para imprenta. Ver `README.md` para
+Tailwind 4) con exportación PNG a 360/720/1440 DPI para imprenta. Ver `README.md` para
 uso y estructura.
 
 ## Comandos

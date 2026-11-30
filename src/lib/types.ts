@@ -126,9 +126,14 @@ export interface AdSettings {
   paletteName: string;
 }
 
+// ---- Exportación ----
+/** Resoluciones de exportación permitidas: 360 DPI y sus múltiplos. */
+export type ExportDpi = 360 | 720 | 1440;
+
 // ---- Ajustes completos ----
 export interface Settings {
   page: Page;
+  exportDpi: ExportDpi;
   sections: Sections;
   gapCm: number;
   top: ImageCfg;

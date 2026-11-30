@@ -119,14 +119,14 @@ export function ColorField({ label, value, onChange, def }: ColorFieldProps) {
   );
 }
 
-interface SegmentedProps<T extends string> {
+interface SegmentedProps<T extends string | number> {
   options: readonly { value: T; label: ReactNode }[];
   value: T;
   onChange: (v: T) => void;
   def?: T;
 }
 
-export function Segmented<T extends string>({ options, value, onChange, def }: SegmentedProps<T>) {
+export function Segmented<T extends string | number>({ options, value, onChange, def }: SegmentedProps<T>) {
   return (
     <div className="flex items-center gap-1">
       <div className="flex flex-1 rounded-md border border-slate-700 bg-slate-900 p-0.5">
