@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS, isRecord, mergeDeep } from './defaults';
 import { DEFAULT_HOLIDAYS, isDayType } from './holidays';
 import { newId } from './adDefaults';
 import { sanitizeSvg } from './svg';
-import { getGeometry, sanitizePage, setSectionPct } from './dimensions';
+import { getGeometry, isExportDpi, sanitizePage, setSectionPct } from './dimensions';
 import type { Holidays, ImageCfg, Images, Logo, Settings } from './types';
 
 export const CONFIG_APP = 'calendario-2027';
@@ -28,6 +28,8 @@ export function normalizeSettings(raw: unknown): Settings {
   const s = mergeDeep(D, raw);
 
   s.page = sanitizePage(s.page);
+  // Configuraciones anteriores (300 DPI fijo) o valores fuera de la lista vuelven al valor por defecto
+  if (!isExportDpi(s.exportDpi)) s.exportDpi = D.exportDpi;
   const sum = s.sections.top + s.sections.banner + s.sections.calendar;
   if (Math.abs(sum - 100) > 0.5) s.sections = { ...D.sections };
   // Asegura que las secciones respeten los límites de la hoja/margen actuales

@@ -12,7 +12,7 @@ se discute y se cambia aquí primero; no se ignora en silencio.
   |-----------|---------------------------------------|----------------------------|
   | `feat_`   | Funcionalidad nueva                   | `feat_exportar-pdf`        |
   | `fix_`    | Corrección de un error                | `fix_feriados-duplicados`  |
-  | `hotfix_` | Corrección urgente de algo publicado  | `hotfix_export-300dpi`     |
+  | `hotfix_` | Corrección urgente de algo publicado  | `hotfix_export-dpi`        |
   | `otro_`   | Docs, configuración, refactor, chores | `otro_claude-md`           |
 
 - Un branch = un tema. Si aparece trabajo no relacionado, va en otro branch.
@@ -75,7 +75,7 @@ Fix:Corrige feriados duplicados al cargar configuración
   `normalizeSettings` siga cargando archivos de versiones anteriores. Si el
   formato cambia de forma incompatible, subir `CONFIG_VERSION`.
 - Las medidas de impresión se razonan en cm/mm; la exportación debe mantenerse
-  a 300 DPI.
+  a 360 DPI o un múltiplo (720, 1440).
 
 ## 7. Antes de abrir el merge request
 

@@ -90,7 +90,7 @@ export default function PageSection({ page, geo, onPage }: PageSectionProps) {
       <div className="rounded-md bg-slate-900 px-3 py-2 text-[11px] leading-relaxed text-slate-400">
         Hoja: <b className="text-slate-200">{mm(page.w)} × {mm(page.h)} mm</b> · {inch(page.w)}″ × {inch(page.h)}″
         <br />
-        Exportación: {geo.exportPx.w} × {geo.exportPx.h} px a 300 DPI
+        Exportación: {geo.exportPx.w} × {geo.exportPx.h} px a {geo.exportDpi} DPI
       </div>
 
       <Slider

@@ -1,9 +1,22 @@
-import type { Page, PagePresetId, SectionKey, SectionLimits, Sections } from './types';
+import type { ExportDpi, Page, PagePresetId, SectionKey, SectionLimits, Sections } from './types';
 
 // Todas las medidas físicas en centímetros.
 export const CSS_DPI = 96; // 1in CSS = 96px
 export const CM_TO_PX = CSS_DPI / 2.54;
-export const EXPORT_DPI = 300;
+
+/** Resoluciones de exportación: 360 DPI y sus múltiplos. */
+export const EXPORT_DPI_OPTIONS: readonly ExportDpi[] = [360, 720, 1440];
+export const DEFAULT_EXPORT_DPI: ExportDpi = 360;
+
+export const isExportDpi = (v: unknown): v is ExportDpi => (EXPORT_DPI_OPTIONS as readonly unknown[]).includes(v);
+
+// Límites habituales de <canvas> en navegadores (Chrome/Edge): lado máximo y área máxima.
+const MAX_CANVAS_SIDE = 32767;
+const MAX_CANVAS_AREA = 268_435_456; // 16384²
+
+/** true si un PNG de esas dimensiones probablemente excede la capacidad del navegador. */
+export const exceedsCanvasLimit = ({ w, h }: { w: number; h: number }): boolean =>
+  w > MAX_CANVAS_SIDE || h > MAX_CANVAS_SIDE || w * h > MAX_CANVAS_AREA;
 
 export interface PagePreset {
   id: PagePresetId;
@@ -48,20 +61,22 @@ export interface Geometry {
   sheet: Page;
   usable: { w: number; h: number };
   sheetPx: { w: number; h: number };
+  exportDpi: ExportDpi;
   exportPx: { w: number; h: number };
   limits: SectionLimits;
   pctToCm: (pct: number) => number;
   cmToPct: (cm: number) => number;
 }
 
-/** Geometría completa de la hoja a partir de settings.page ({ w, h, margin } en cm). */
-export function getGeometry(page: Page): Geometry {
+/** Geometría completa de la hoja a partir de settings.page ({ w, h, margin } en cm) y la resolución de exportación. */
+export function getGeometry(page: Page, dpi: ExportDpi = DEFAULT_EXPORT_DPI): Geometry {
   const usable = { w: page.w - page.margin * 2, h: page.h - page.margin * 2 };
   return {
     sheet: page,
     usable,
+    exportDpi: dpi,
     sheetPx: { w: page.w * CM_TO_PX, h: page.h * CM_TO_PX },
-    exportPx: { w: Math.round((page.w / 2.54) * EXPORT_DPI), h: Math.round((page.h / 2.54) * EXPORT_DPI) },
+    exportPx: { w: Math.round((page.w / 2.54) * dpi), h: Math.round((page.h / 2.54) * dpi) },
     limits: sectionLimits(usable.h),
     pctToCm: (pct) => (usable.h * pct) / 100,
     cmToPct: (cm) => (cm / usable.h) * 100,
