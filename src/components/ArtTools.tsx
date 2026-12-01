@@ -35,7 +35,7 @@ export function ArtPromptBuilder({ art, onArt, wCm, hCm, dpi }: ArtPromptBuilder
   };
 
   return (
-    <div className="space-y-2 rounded-md border border-violet-500/30 bg-violet-500/5 p-2.5">
+    <div className="space-y-2 rounded-md border border-violet-500/30 bg-violet-500/5 p-2.5" data-setting-label="Generar arte con IA">
       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-violet-200">
         <Wand2 size={13} /> Generar arte con IA (Gemini · Nano Banana)
       </div>
@@ -126,7 +126,7 @@ interface ThemeSuggestionsProps {
 
 export function ThemeSuggestions({ image, current, onApply }: ThemeSuggestionsProps) {
   const [result, setResult] = useState<{ src: string; swatches: Swatch[] } | { src: string; error: string } | null>(null);
-  const [includeBanner, setIncludeBanner] = useState(true);
+  const [includeBanner, setIncludeBanner] = useState(false);
 
   useEffect(() => {
     if (!image) return;
@@ -152,7 +152,7 @@ export function ThemeSuggestions({ image, current, onApply }: ThemeSuggestionsPr
     );
 
   return (
-    <div className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5">
+    <div className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5" data-setting-label="Temas sugeridos por la imagen">
       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
         <Sparkles size={13} /> Temas sugeridos por la imagen
       </div>

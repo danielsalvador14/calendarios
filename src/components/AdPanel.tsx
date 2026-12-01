@@ -1,10 +1,11 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { Megaphone, Plus, Trash2, ChevronUp, ChevronDown, Shuffle, Upload, Ban, RotateCcw } from 'lucide-react';
+import { Plus, Trash2, ChevronUp, ChevronDown, Shuffle, Upload, Ban, RotateCcw } from 'lucide-react';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
 import { PRESET_ICONS, PresetIcon } from './AdIcons';
 import { FONTS } from '../lib/fonts';
 import { AD_PALETTE_NAMES, WEEKDAYS, newId, DEFAULT_AD as A } from '../lib/adDefaults';
 import { sanitizeSvg } from '../lib/svg';
+import { AD_TABS, type AdTab } from '../lib/panelIndex';
 import type { AdColors, AdFrame, AdLocation, AdLogoCfg, AdSettings, AdType, Logo } from '../lib/types';
 
 const inputCls =
@@ -194,16 +195,6 @@ function LogoTab({ ad, logo, setAd, onLogo }: LogoTabProps) {
   );
 }
 
-type Tab = 'content' | 'logo' | 'type' | 'layout' | 'colors';
-
-const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'content', label: 'Textos' },
-  { value: 'logo', label: 'Logo' },
-  { value: 'type', label: 'Fuentes' },
-  { value: 'layout', label: 'Diseño' },
-  { value: 'colors', label: 'Colores' },
-];
-
 const FRAMES: readonly [AdFrame, string][] = [
   ['none', 'Sin borde'],
   ['double', 'Doble línea clásica'],
@@ -220,12 +211,14 @@ interface AdPanelProps {
   onAd: (ad: AdSettings) => void;
   onLogo: (logo: Logo | null) => void;
   onRandom: (name?: string) => void;
+  /** Pestaña activa del editor dinámico (la controla el panel para que el buscador pueda abrirla). */
+  tab: AdTab;
+  onTab: (tab: AdTab) => void;
   /** Controles de imagen que se muestran en modo "Imagen propia". */
   imageControls: ReactNode;
 }
 
-export default function AdPanel({ ad, logo, heightCm, usableW, gapCm = 0, onAd, onLogo, onRandom, imageControls }: AdPanelProps) {
-  const [tab, setTab] = useState<Tab>('content');
+export default function AdPanel({ ad, logo, heightCm, usableW, gapCm = 0, onAd, onLogo, onRandom, tab, onTab, imageControls }: AdPanelProps) {
   const setAd = (patch: Partial<AdSettings>) => onAd({ ...ad, ...patch });
   const setType = (patch: Partial<AdType>) => setAd({ type: { ...ad.type, ...patch } });
   const setColor = (k: keyof AdColors) => (v: string) => setAd({ colors: { ...ad.colors, [k]: v }, paletteName: 'Personalizado' });
@@ -234,17 +227,20 @@ export default function AdPanel({ ad, logo, heightCm, usableW, gapCm = 0, onAd, 
   const toMm = (v: number) => `${v > 0 ? '+' : ''}${((v * (heightCm - gapCm) * 10) / 180).toFixed(1)} mm`;
 
   return (
-    <Section icon={Megaphone} title="Banner Publicitario">
+    <Section>
       <div className="text-[11px] text-slate-500">Área: {usableW.toFixed(2)} × {heightCm.toFixed(2)} cm · el diseño escala con la altura</div>
-      <Segmented
-        value={ad.mode}
-        def={A.mode}
-        onChange={(v) => setAd({ mode: v })}
-        options={[
-          { value: 'design', label: 'Editor dinámico' },
-          { value: 'image', label: 'Imagen propia' },
-        ]}
-      />
+      <div>
+        <FieldLabel>Tipo de banner</FieldLabel>
+        <Segmented
+          value={ad.mode}
+          def={A.mode}
+          onChange={(v) => setAd({ mode: v })}
+          options={[
+            { value: 'design', label: 'Editor dinámico' },
+            { value: 'image', label: 'Imagen propia' },
+          ]}
+        />
+      </div>
 
       {ad.mode === 'image' ? (
         imageControls
@@ -259,11 +255,11 @@ export default function AdPanel({ ad, logo, heightCm, usableW, gapCm = 0, onAd, 
           </button>
 
           <div className="flex flex-wrap gap-1 border-b border-slate-800 pb-2">
-            {TABS.map((t) => (
+            {AD_TABS.map((t) => (
               <button
                 key={t.value}
                 type="button"
-                onClick={() => setTab(t.value)}
+                onClick={() => onTab(t.value)}
                 className={`rounded px-2.5 py-1 text-[11px] font-medium ${tab === t.value ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
               >
                 {t.label}
@@ -373,7 +369,7 @@ export default function AdPanel({ ad, logo, heightCm, usableW, gapCm = 0, onAd, 
 
           {tab === 'colors' && (
             <>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5" data-setting-label="Paletas del banner">
                 {AD_PALETTE_NAMES.map((n) => (
                   <button
                     key={n}

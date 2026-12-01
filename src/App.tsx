@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Maximize2, ZoomIn, ZoomOut, Eye, EyeOff } from 'lucide-react';
 import Sheet from './components/Sheet';
 import ControlPanel from './components/ControlPanel';
+import PanelResizer from './components/PanelResizer';
 import { DEFAULT_SETTINGS } from './lib/defaults';
 import { DEFAULT_HOLIDAYS, dayKey, nextType } from './lib/holidays';
 import type { ConfigActions } from './components/ConfigSection';
@@ -16,6 +17,9 @@ import type { DayType, Holidays, ImageKey, Images, Logo, Page, SectionKey, Setti
 
 const STORAGE_KEY = 'calendario2027:v1';
 const LOGO_KEY = 'calendario2027:logo';
+const PANEL_KEY = 'calendario2027:panelWidth';
+/** Ancho mínimo del panel izquierdo (px); el máximo es la mitad de la ventana. */
+const PANEL_MIN = 380;
 
 /** Lee y parsea JSON de localStorage; null si no existe, no es JSON o no hay almacenamiento. */
 function readStorage(key: string): unknown {
@@ -35,6 +39,11 @@ function loadLogo(): Logo | null {
   }
 }
 
+function loadPanelWidth(): number {
+  const v = readStorage(PANEL_KEY);
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(PANEL_MIN, Math.round(v)) : PANEL_MIN;
+}
+
 function loadSaved(): { settings?: unknown; holidays?: unknown } | null {
   const saved = readStorage(STORAGE_KEY);
   return isRecord(saved) ? saved : null;
@@ -50,6 +59,8 @@ export default function App() {
   const [zoom, setZoom] = useState<number | null>(null); // null = ajustar a la ventana
   const [viewport, setViewport] = useState({ width: 800, height: 900 });
   const [showGuides, setShowGuides] = useState(true);
+  const [panelWidth, setPanelWidth] = useState(loadPanelWidth);
+  const [windowW, setWindowW] = useState(() => window.innerWidth);
 
   const sheetRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -71,6 +82,24 @@ export default function App() {
       /* cuota excedida */
     }
   }, [images.logo]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PANEL_KEY, JSON.stringify(panelWidth));
+    } catch {
+      /* almacenamiento no disponible */
+    }
+  }, [panelWidth]);
+
+  useEffect(() => {
+    const onResize = () => setWindowW(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Si la ventana se achica, el panel se limita a la mitad sin perder el ancho elegido
+  const panelMax = Math.max(PANEL_MIN, Math.floor(windowW / 2));
+  const panelW = Math.min(panelWidth, panelMax);
 
   // Escala de vista previa para que la hoja completa quepa en el panel derecho
   useLayoutEffect(() => {
@@ -185,6 +214,7 @@ export default function App() {
   return (
     <div className="flex h-full overflow-hidden">
       <ControlPanel
+        width={panelW}
         settings={settings}
         images={images}
         holidays={holidays}
@@ -213,6 +243,7 @@ export default function App() {
         onExport={onExport}
         config={config}
       />
+      <PanelResizer width={panelW} min={PANEL_MIN} max={panelMax} onWidth={setPanelWidth} />
 
       <main className="relative flex min-w-0 flex-1 flex-col bg-[#2a2f3a]">
         {/* Barra de vista */}

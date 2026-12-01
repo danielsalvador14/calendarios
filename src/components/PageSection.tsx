@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { FileText } from 'lucide-react';
 import { Section, Slider, FieldLabel } from './ui';
 import { PAGE_PRESETS, PAGE_LIMITS, DEFAULT_PAGE, type Geometry } from '../lib/dimensions';
 import type { Page } from '../lib/types';
@@ -30,7 +29,7 @@ function MmField({ label, valueCm, minCm, maxCm, onCommit }: MmFieldProps) {
     setDraft(mm(cm));
   };
   return (
-    <label className="block">
+    <label className="block" data-setting-label={label}>
       <span className="mb-1 block text-[11px] text-slate-400">{label}</span>
       <div className="flex items-center gap-1">
         <input
@@ -65,7 +64,7 @@ export default function PageSection({ page, geo, onPage }: PageSectionProps) {
   };
 
   return (
-    <Section icon={FileText} title="Tamaño de hoja y margen">
+    <Section>
       <div>
         <FieldLabel value={isDefault ? 'd' : 'x'} def="d" onReset={() => onPage({ ...page, preset: DEFAULT_PAGE.preset, w: DEFAULT_PAGE.w, h: DEFAULT_PAGE.h })}>
           Tamaño de hoja

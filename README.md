@@ -12,6 +12,8 @@ npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
 
 ## Especificaciones
 
+- **Panel izquierdo organizado como galería**: 8 secciones con íconos grandes y un resumen de su estado; al elegir una se entra a ella y una barra de íconos permite saltar a otra sin volver. El ancho del panel se ajusta arrastrando el divisor (de 380 px hasta la mitad de la ventana; doble clic vuelve al mínimo) y se recuerda.
+- **Buscador y acciones rápidas** (`Ctrl+K` o `/`): busca sin importar acentos entre secciones, ajustes y acciones (generar paleta, aplicar una paleta, cambiar DPI, descargar PNG o configuración, restaurar feriados…). Se navega con ↑ ↓ Enter; elegir un ajuste abre su sección (y la pestaña del banner), lo centra y lo resalta.
 - Tamaño de hoja seleccionable: Oficio México 216 × 340 mm (predeterminado), 215 × 315 mm, Oficio/Folio F4 216 × 330 mm, Legal, Carta o personalizado.
 - Margen exterior configurable (0–3 cm, predeterminado 0.5 cm). Al cambiar hoja o margen, el calendario conserva su altura en cm.
 - 3 secciones (imagen / banner / calendario) con sliders que siempre suman 100 %; calendario limitado a 14–17 cm.
@@ -36,7 +38,10 @@ src/
     AdPanel.tsx            editor del banner (textos, logo, fuentes, diseño, colores)
     AdIcons.tsx            íconos SVG del giro (logo de la marca, trigo, semillas, costal, báscula, canasta, mazorca)
     CalendarBlock.tsx      encabezado + 12 meses, celdas divididas 24/31
-    ControlPanel.tsx       panel lateral
+    ControlPanel.tsx       panel lateral: galería, sección abierta, buscador y acciones rápidas
+    PanelNav.tsx           galería de secciones, barra de sección, caja y resultados de búsqueda
+    PanelResizer.tsx       divisor arrastrable para el ancho del panel
+    ImageControls.tsx      controles de una imagen (subir, encuadre, zoom, posición, fondo)
     ArtTools.tsx           generador de prompts para IA y temas sugeridos por la imagen
     ConfigSection.tsx      descargar / cargar configuración y restablecer todo
     PageSection.tsx        tamaño de hoja y margen exterior
@@ -55,6 +60,7 @@ src/
     svg.ts                 limpieza y recoloreado de SVG subidos
     defaultLogo.ts         carga y recolorea el logo de la marca
     config.ts              exportar / importar / validar la configuración .json
+    panelIndex.ts          secciones del panel, índice de ajustes buscables y motor de búsqueda
     types.ts               modelo de dominio (tipos de Settings, Page, AdSettings, etc.)
   assets/
     logo.svg               logo por defecto (reemplázalo para cambiar el logo de fábrica)
