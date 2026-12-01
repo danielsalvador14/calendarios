@@ -42,13 +42,24 @@ Fix:Corrige feriados duplicados al cargar configuración
 
 - Estrategia única: **squash + rebase + fast-forward**. `main` queda lineal,
   un commit por merge request.
-- **Nunca** un merge commit.
+- **Nunca** un merge commit. El repositorio en GitHub solo permite *Squash and
+  merge* (merge commit y rebase merge están desactivados).
 - Para traer cambios de `main` a un branch se usa `git rebase`, **nunca** `git merge`:
 
   ```bash
   git fetch origin
   git rebase origin/main
   git push --force-with-lease   # nunca --force a secas
+  ```
+
+- **Al integrar a `main` se borra el branch**, en el remoto y en local. El
+  repositorio tiene activado *Automatically delete head branches*, así que GitHub
+  borra el remoto al integrar el merge request; si no ocurrió, se borra a mano:
+
+  ```bash
+  git push origin --delete <branch>
+  git branch -D <branch>        # -D: tras un squash git no lo ve como integrado
+  git fetch --prune
   ```
 
 ## 5. Commits y autoría
