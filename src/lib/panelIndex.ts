@@ -78,6 +78,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   ad('logo', 'Íconos prediseñados', 'logo icono trigo semillas costal bascula canasta mazorca'),
   ad('logo', 'Logo propio (.svg o .png)', 'subir logo marca archivo'),
   ad('logo', 'Recolorear SVG con el color del logo', 'color logo'),
+  ad('logo', 'Color del logo', 'color logo icono negro'),
   ad('logo', 'Tamaño del logo', 'escala'),
   ad('logo', 'Posición', 'logo izquierda derecha'),
   ad('type', 'Título del negocio', 'fuente tipografia letra'),
@@ -95,7 +96,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   ad('colors', 'Color del título', 'color texto'),
   ad('colors', 'Color del lema', 'color texto'),
   ad('colors', 'Color de las ubicaciones', 'color texto'),
-  ad('colors', 'Color del logo SVG / bordes', 'color acento'),
+  ad('colors', 'Color de bordes y detalles', 'color acento borde dia ubicaciones divisor'),
 
   // Hoja
   t('page', 'Tamaño de hoja', 'papel carta oficio a4 tabloide medida personalizado'),

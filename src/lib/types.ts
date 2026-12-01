@@ -89,7 +89,10 @@ export interface AdLogoCfg {
   preset: string;
   size: number;
   position: LogoPosition;
+  /** Solo SVG subido: true lo pinta de `color`; false lo deja tal cual se subió. */
   recolor: boolean;
+  /** Color del logo, independiente de los colores del banner (íconos prediseñados y SVG recoloreado). */
+  color: string;
 }
 
 export interface AdType {
