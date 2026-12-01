@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent } from 'react';
+import { useRef, type ChangeEvent, type ReactNode } from 'react';
 import {
   Image as ImageIcon,
   Ruler,
@@ -19,6 +19,8 @@ import { DEFAULT_SETTINGS as D } from '../lib/defaults';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
 import { CAL_MIN_CM, CAL_MAX_CM, EXPORT_DPI_OPTIONS, PAGE_PRESETS, exceedsCanvasLimit, type Geometry } from '../lib/dimensions';
 import PageSection from './PageSection';
+import { ArtPromptBuilder, ThemeSuggestions } from './ArtTools';
+import type { ImageTheme } from '../lib/imagePalette';
 import { PALETTE_NAMES } from '../lib/colors';
 import { TYPE_LABELS, DAY_TYPES } from '../lib/holidays';
 import type { BorderCfg, CalendarColors, DayType, Holidays, ImageCfg, ImageKey, Images, Page, SectionKey, Settings } from '../lib/types';
@@ -35,9 +37,12 @@ interface ImageControlsProps {
   /** Requerido salvo con `bare` (sin encabezado ni medidas). */
   usableW?: number;
   bare?: boolean;
+  /** Contenido extra antes del botón de subir y después de la vista previa. */
+  before?: ReactNode;
+  after?: ReactNode;
 }
 
-function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heightCm, usableW = 0, bare = false }: ImageControlsProps) {
+function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heightCm, usableW = 0, bare = false, before, after }: ImageControlsProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const set =
     <K extends keyof ImageCfg>(k: K) =>
@@ -60,6 +65,7 @@ function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heig
           Área: {usableW.toFixed(2)} × {heightCm.toFixed(2)} cm
         </div>
       )}
+      {before}
       <div className="flex gap-2">
         <button
           type="button"
@@ -81,6 +87,7 @@ function ImageControls({ title, icon, image, cfg, defaults, onImage, onCfg, heig
         <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
       </div>
       {image && <img src={image} alt="" className="h-20 w-full rounded border border-slate-800 object-contain bg-slate-900" />}
+      {after}
 
       <div>
         <FieldLabel>Ajuste</FieldLabel>
@@ -123,6 +130,7 @@ interface ControlPanelProps {
   geo: Geometry;
   onRandomPalette: (name?: string) => void;
   onRandomAdPalette: (name?: string) => void;
+  onApplyTheme: (theme: ImageTheme, includeBanner: boolean) => void;
   onResetHolidays: () => void;
   onClearHolidays: () => void;
   onResetDesign: () => void;
@@ -143,6 +151,7 @@ export default function ControlPanel({
   geo,
   onRandomPalette,
   onRandomAdPalette,
+  onApplyTheme,
   onResetHolidays,
   onClearHolidays,
   onResetDesign,
@@ -190,6 +199,16 @@ export default function ControlPanel({
           usableW={usable.w}
           onImage={(v) => onImage('top', v)}
           onCfg={(v) => onSettings({ ...settings, top: v })}
+          before={
+            <ArtPromptBuilder
+              art={settings.art}
+              onArt={(art) => onSettings({ ...settings, art })}
+              wCm={usable.w}
+              hCm={pctToCm(sections.top)}
+              dpi={exportDpi}
+            />
+          }
+          after={<ThemeSuggestions image={images.top} current={settings.paletteName} onApply={onApplyTheme} />}
         />
         <AdPanel
           ad={settings.ad}

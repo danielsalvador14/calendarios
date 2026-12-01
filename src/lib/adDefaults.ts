@@ -76,13 +76,16 @@ export const AD_PALETTE_NAMES: readonly string[] = Object.keys(AD_GENERATORS);
 
 export function generateAdPalette(name: string = pick(AD_PALETTE_NAMES)): { name: string; colors: AdColors } {
   const c = (AD_GENERATORS[name] ?? AD_GENERATORS[AD_PALETTE_NAMES[0]])();
-  // Garantiza legibilidad para impresión
-  const colors: AdColors = {
+  return { name, colors: readableAdColors(c) };
+}
+
+/** Garantiza legibilidad para impresión ajustando cada color contra el fondo del banner. */
+export function readableAdColors(c: AdColors): AdColors {
+  return {
     bg: c.bg,
     title: ensureContrast(c.title, c.bg, 4.5),
     slogan: ensureContrast(c.slogan, c.bg, 4.5),
     locations: ensureContrast(c.locations, c.bg, 7),
     accent: ensureContrast(c.accent, c.bg, 3),
   };
-  return { name, colors };
 }
