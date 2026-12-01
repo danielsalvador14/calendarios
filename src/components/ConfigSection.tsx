@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Settings2, FileDown, FileUp, RotateCcw } from 'lucide-react';
+import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { Section, Toggle } from './ui';
 
 /** Acciones de configuración (.json) que provee App. */
@@ -32,12 +32,12 @@ export default function ConfigSection({ onDownload, onLoad, onResetAll, hasPhoto
   const btn = 'flex flex-1 items-center justify-center gap-1.5 rounded-md bg-slate-800 px-2 py-2 text-[11px] font-medium text-slate-100 hover:bg-slate-700';
 
   return (
-    <Section icon={Settings2} title="Configuración">
+    <Section>
       <p className="text-[11px] leading-relaxed text-slate-400">
         Guarda todos los valores (proporciones, colores, bordes, feriados, banner y logo) en un archivo <b>.json</b> para reutilizarlos después o en
         futuras versiones.
       </p>
-      <div className="flex gap-2">
+      <div className="flex gap-2" data-setting-label="Archivo de configuración">
         <button
           type="button"
           className={btn}

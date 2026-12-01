@@ -41,10 +41,14 @@ merge request.**
 ### Flujo de datos
 
 ```
-App.tsx  ── estado: settings (Settings), holidays, images (fotos + logo)
-  │         persiste settings+holidays y el logo en localStorage (fotos no)
+App.tsx  ── estado: settings (Settings), holidays, images (fotos + logo), ancho del panel
+  │         persiste settings+holidays, el logo y el ancho del panel en localStorage (fotos no)
   │         handlers: onSection, onPage, paletas, onApplyTheme, export
   ├─ ControlPanel.tsx  (panel izquierdo; edita settings vía onSettings)
+  │    estado de UI: sección abierta (null = galería), pestaña del banner, búsqueda
+  │    ├─ PanelNav      galería, barra de sección, SearchBox y SearchResults
+  │    └─ renderSection(id)  cuerpo de la sección abierta (solo se monta esa)
+  ├─ PanelResizer.tsx  (divisor; ancho de 380 px a la mitad de la ventana)
   └─ Sheet.tsx         (hoja a tamaño real en cm; es el nodo que se exporta)
        ├─ ImageSection   imagen principal (y banner si ad.mode = 'image')
        ├─ AdBanner       banner dinámico (ad.mode = 'design')
@@ -56,17 +60,31 @@ sección ↔ cm y da límites y px de exportación; se pasa a panel y hoja.
 
 ### Secciones del panel → componente → parte de `Settings`
 
-| Sección del panel          | Componente                                   | Settings / estado               |
-|----------------------------|----------------------------------------------|---------------------------------|
-| Imagen principal / Arte    | `ImageControls` (en ControlPanel) + `ArtTools` | `top`, `art`, `images.top`     |
-| Banner publicitario        | `AdPanel` (+ `ImageControls` en modo imagen) | `ad`, `banner`, `images.logo/banner` |
-| Tamaño de hoja y margen    | `PageSection`                                | `page`                          |
-| Proporciones de la hoja    | ControlPanel                                 | `sections`, `gapCm`             |
-| Colores del calendario     | ControlPanel                                 | `colors`, `paletteName`         |
-| Bordes y estilo            | ControlPanel                                 | `border`, `monthBarPos`         |
-| Días feriados              | ControlPanel (clic en días → `App.toggleDay`) | `holidays`                     |
-| Configuración              | `ConfigSection`                              | todo (vía `lib/config.ts`)      |
-| Pie: calidad + descarga    | ControlPanel → `App.onExport`                | `exportDpi`                     |
+El panel arranca en una galería de secciones (`PANEL_SECTIONS` en `lib/panelIndex.ts`,
+íconos y colores en `SECTION_LOOK` de `PanelNav.tsx`). `Section` (`ui.tsx`) es solo el
+cuerpo: el título lo pone `SectionBar`.
+
+| Sección (`PanelSectionId`)      | Componente                                   | Settings / estado               |
+|---------------------------------|----------------------------------------------|---------------------------------|
+| `top` Imagen principal          | `ImageControls` + `ArtTools`                 | `top`, `art`, `images.top`      |
+| `banner` Banner publicitario    | `AdPanel` (+ `ImageControls` en modo imagen) | `ad`, `banner`, `images.logo/banner` |
+| `page` Hoja y margen            | `PageSection`                                | `page`                          |
+| `proportions` Proporciones      | ControlPanel                                 | `sections`, `gapCm`             |
+| `colors` Colores del calendario | ControlPanel                                 | `colors`, `paletteName`         |
+| `borders` Bordes y estilo       | ControlPanel                                 | `border`, `monthBarPos`         |
+| `holidays` Días feriados        | ControlPanel (clic en días → `App.toggleDay`) | `holidays`                     |
+| `config` Configuración          | `ConfigSection`                              | todo (vía `lib/config.ts`)      |
+| Pie: calidad + descarga         | ControlPanel → `App.onExport`                | `exportDpi`                     |
+
+### Buscador del panel
+
+- `lib/panelIndex.ts`: `SETTINGS_INDEX` (ajustes buscables) y `searchPanel` (sin acentos,
+  todas las palabras deben coincidir). Las acciones rápidas (`QuickAction`) se arman en
+  `ControlPanel` porque necesitan los handlers.
+- Saltar a un ajuste busca en el DOM `data-setting-label` igual al `label` del índice.
+  `Slider`, `ColorField`, `Toggle` y `FieldLabel` lo ponen solos si su etiqueta es texto
+  (`anchor` en `ui.tsx`); para otros bloques se agrega el atributo a mano. Si no lo
+  encuentra (ej. ajuste del editor dinámico con el banner en modo imagen) muestra un aviso.
 
 ### Dónde vive cada tema
 
@@ -87,8 +105,11 @@ sección ↔ cm y da límites y px de exportación; se pasa a panel y hoja.
 
 - **Nuevo ajuste**: tipo en `types.ts` → valor en `DEFAULT_SETTINGS` →
   validación en `normalizeSettings` (uniones de texto con `oneOf`) → control en
-  el panel → uso en el componente de la hoja. Revisar si "Restablecer diseño"
-  (`App.tsx`) debe conservarlo.
+  el panel → entrada en `SETTINGS_INDEX` (`lib/panelIndex.ts`) con la etiqueta
+  exacta del control → uso en el componente de la hoja. Revisar si "Restablecer
+  diseño" (`App.tsx`) debe conservarlo.
+- **Nueva sección del panel**: id en `PanelSectionId` + entrada en `PANEL_SECTIONS`
+  → ícono en `SECTION_LOOK` (`PanelNav.tsx`) → caso en `renderSection` (`ControlPanel`).
 - **Nueva paleta**: agregar un generador en `GENERATORS` (`colors.ts`) o
   `AD_GENERATORS` (`adDefaults.ts`); el botón aparece solo.
 - **Nuevo control de UI**: reutilizar `components/ui.tsx` (`Section`, `Slider`,

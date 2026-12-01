@@ -28,8 +28,8 @@ export const DEFAULT_AD: AdSettings = {
     sloganItalic: true,
   },
   spacing: { nameSlogan: 2, sloganInfo: 0 },
-  frame: 'double',
-  locStyle: 'badges',
+  frame: 'rounded',
+  locStyle: 'columns',
   divider: true,
   colors: {
     bg: '#fbf3e1',

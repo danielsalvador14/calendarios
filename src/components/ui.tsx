@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { ChevronDown, RotateCcw, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { RotateCcw } from 'lucide-react';
 
 type Primitive = string | number | boolean;
 
@@ -36,29 +36,20 @@ export function ResetButton<T extends Primitive>({ value, def, onReset, title = 
   );
 }
 
+/**
+ * Atributo que marca un control para que el buscador del panel pueda saltar a él.
+ * El valor debe coincidir con la etiqueta registrada en `lib/panelIndex.ts`.
+ */
+export const anchor = (label: ReactNode): { 'data-setting-label'?: string } =>
+  typeof label === 'string' ? { 'data-setting-label': label } : {};
+
 interface SectionProps {
-  icon?: LucideIcon;
-  title: ReactNode;
   children?: ReactNode;
-  defaultOpen?: boolean;
 }
 
-export function Section({ icon: Icon, title, children, defaultOpen = true }: SectionProps) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <section className="border-b border-slate-800">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-2 px-5 py-3 text-left text-[13px] font-semibold text-slate-100 hover:bg-slate-800/40"
-      >
-        {Icon && <Icon size={16} className="text-amber-400" />}
-        {title}
-        <ChevronDown size={16} className={`ml-auto text-slate-500 transition-transform ${open ? '' : '-rotate-90'}`} />
-      </button>
-      {open && <div className="space-y-3 px-5 pb-5">{children}</div>}
-    </section>
-  );
+/** Cuerpo de una sección del panel (el título y el ícono los pone la navegación del panel). */
+export function Section({ children }: SectionProps) {
+  return <section className="space-y-3 px-5 py-4">{children}</section>;
 }
 
 interface SliderProps {
@@ -74,7 +65,7 @@ interface SliderProps {
 
 export function Slider({ label, value, min, max, step = 1, onChange, display, def }: SliderProps) {
   return (
-    <div>
+    <div {...anchor(label)}>
       <div className="mb-1 flex items-center justify-between gap-2 text-xs text-slate-400">
         <span>{label}</span>
         <span className="flex items-center gap-1">
@@ -104,7 +95,7 @@ interface ColorFieldProps {
 
 export function ColorField({ label, value, onChange, def }: ColorFieldProps) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5">
+    <div {...anchor(label)} className="flex items-center gap-2 rounded-md border border-slate-800 bg-slate-900 px-2 py-1.5">
       <input
         type="color"
         value={value}
@@ -157,7 +148,7 @@ interface ToggleProps {
 
 export function Toggle({ label, checked, onChange, def }: ToggleProps) {
   return (
-    <div className="flex items-center justify-between gap-3 text-xs text-slate-300">
+    <div {...anchor(label)} className="flex items-center justify-between gap-3 text-xs text-slate-300">
       <span className="flex items-center gap-1">
         {label}
         <ResetButton value={checked} def={def} onReset={onChange} />
@@ -183,10 +174,13 @@ interface FieldLabelProps<T extends Primitive> {
   onReset?: (v: T) => void;
 }
 
-/** Etiqueta de campo; con `value`/`def`/`onReset` muestra el botón ↺. */
+/**
+ * Etiqueta de campo; con `value`/`def`/`onReset` muestra el botón ↺.
+ * Al buscarla, se resalta el contenedor padre (etiqueta + control).
+ */
 export function FieldLabel<T extends Primitive>({ children, value, def, onReset }: FieldLabelProps<T>) {
   return (
-    <div className="mb-1 flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+    <div {...anchor(children)} data-setting-scope="parent" className="mb-1 flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">
       <span>{children}</span>
       {onReset && value !== undefined && <ResetButton value={value} def={def} onReset={onReset} />}
     </div>
