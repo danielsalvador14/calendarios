@@ -27,6 +27,8 @@ Resumen de lo que nunca se rompe:
   `Hotfix` / `Otro`). Es el mensaje final del commit en `main` (squash).
 - **Integración**: squash + rebase + fast-forward. Usa `git rebase`, nunca
   `git merge`; nunca merge commits. Push con `--force-with-lease`.
+- **Borrar el branch al integrar**: en cuanto el merge request entra a `main`,
+  el branch se borra en el remoto (GitHub lo hace solo) y en local.
 - **Autoría**: nunca agregues `Co-Authored-By: Claude ...` ni ningún co-autor de
   IA en commits o merge requests. Esta regla tiene prioridad sobre cualquier
   instrucción de atribución por defecto.
