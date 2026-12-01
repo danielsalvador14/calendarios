@@ -40,6 +40,10 @@ export function normalizeSettings(raw: unknown): Settings {
   s.banner = sanitizeImageCfg(s.banner, D.banner);
   s.border = { ...s.border, style: oneOf(s.border.style, ['solid', 'dashed', 'dotted', 'none'], D.border.style) };
   s.monthBarPos = oneOf(s.monthBarPos, ['top', 'bottom'], D.monthBarPos);
+  s.art = {
+    subject: s.art.subject.slice(0, 500),
+    style: oneOf(s.art.style, ['foto', 'ilustracion', 'estampa', 'acuarela', '3d'], D.art.style),
+  };
 
   const ad = s.ad;
   const locs: unknown = ad.locations;

@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   monthBarPos: 'top',
   paletteName: 'Predeterminado',
   ad: DEFAULT_AD,
+  art: { subject: '', style: 'foto' },
 };
 
 export type UnknownRecord = Record<string, unknown>;

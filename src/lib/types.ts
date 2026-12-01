@@ -126,6 +126,15 @@ export interface AdSettings {
   paletteName: string;
 }
 
+// ---- Arte de la imagen principal (generador de prompts) ----
+export type ArtStyle = 'foto' | 'ilustracion' | 'estampa' | 'acuarela' | '3d';
+
+export interface ArtPromptCfg {
+  /** Tema que escribe el usuario, ej. "Virgen de Guadalupe". */
+  subject: string;
+  style: ArtStyle;
+}
+
 // ---- Exportación ----
 /** Resoluciones de exportación permitidas: 360 DPI y sus múltiplos. */
 export type ExportDpi = 360 | 720 | 1440;
@@ -143,4 +152,5 @@ export interface Settings {
   monthBarPos: MonthBarPos;
   paletteName: string;
   ad: AdSettings;
+  art: ArtPromptCfg;
 }

@@ -11,6 +11,7 @@ import { generatePalette } from './lib/colors';
 import { generateAdPalette } from './lib/adDefaults';
 import { CM_TO_PX, getGeometry, refitSections, setSectionPct } from './lib/dimensions';
 import { exportSheetPng } from './lib/exportPng';
+import type { ImageTheme } from './lib/imagePalette';
 import type { DayType, Holidays, ImageKey, Images, Logo, Page, SectionKey, Settings } from './lib/types';
 
 const STORAGE_KEY = 'calendario2027:v1';
@@ -122,6 +123,18 @@ export default function App() {
     setSettings((s) => ({ ...s, ad: { ...s.ad, paletteName, colors } }));
   }, []);
 
+  // Tema sugerido a partir de los colores de la imagen principal
+  const onApplyTheme = useCallback((theme: ImageTheme, includeBanner: boolean) => {
+    const paletteName = `Imagen · ${theme.name}`;
+    setSettings((s) => ({
+      ...s,
+      paletteName,
+      colors: { ...s.colors, ...theme.colors },
+      border: { ...s.border, radius: theme.radius },
+      ad: includeBanner ? { ...s.ad, paletteName, colors: theme.ad } : s.ad,
+    }));
+  }, []);
+
   // ---- Configuración (.json) ----
   const config: ConfigActions = {
     hasPhotos: Boolean(images.top || images.banner),
@@ -184,12 +197,14 @@ export default function App() {
         geo={geo}
         onRandomPalette={onRandomPalette}
         onRandomAdPalette={onRandomAdPalette}
+        onApplyTheme={onApplyTheme}
         onResetHolidays={() => setHolidays({ ...DEFAULT_HOLIDAYS })}
         onClearHolidays={() => setHolidays({})}
         onResetDesign={() =>
           setSettings((s) => ({
             ...DEFAULT_SETTINGS,
             ad: s.ad,
+            art: s.art,
             page: s.page,
             exportDpi: s.exportDpi,
             sections: setSectionPct(DEFAULT_SETTINGS.sections, 'calendar', DEFAULT_SETTINGS.sections.calendar, getGeometry(s.page).limits),

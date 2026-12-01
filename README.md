@@ -18,6 +18,8 @@ npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
 - Exportación a 360, 720 o 1440 DPI del tamaño elegido (Oficio México a 360 DPI: 3060 × 4819 px) con metadato pHYs, para que el software de imprenta lo abra a tamaño real.
 - Clic sobre cualquier día: Normal → Feriado Oficial → Feriado México → Holiday USA.
 - Banner publicitario dinámico: nombre, lema, ubicaciones de tianguis (agregar/eliminar/reordenar), logo de la marca como primer ícono prediseñado y valor por defecto (`src/assets/logo.svg`, al 100 % de la altura), logo SVG/PNG propio o íconos prediseñados recoloreables, 9 Google Fonts, 4 marcos, 3 estilos de ubicaciones y paletas aleatorias con contraste garantizado. También admite una imagen propia en lugar del diseño.
+- Imagen principal: **generador de prompts** para crear el arte con IA (Gemini · Nano Banana). Solo se escribe el tema (ej. "Virgen de Guadalupe") y se elige un estilo; el prompt incluye la relación de aspecto y medidas de la sección, colores vibrantes aptos para impresión y lo que hay que evitar (texto, marcas de agua, bordes).
+- **Temas desde la imagen**: al subir la imagen principal se extraen sus colores (k-means en OKLab) y se proponen 3 temas —Armonía, Contraste y Vibrante— para el calendario y, opcionalmente, el banner, con contraste de texto garantizado.
 - El diseño, los feriados y el logo se guardan automáticamente en el navegador (las fotos de las secciones no).
 - Cada control tiene un botón ↺ (aparece solo si el valor cambió) para volver a su valor inicial; también hay "Restablecer TODO".
 - Sección **Configuración**: descarga todos los valores en un `.json` (opcionalmente con las fotos) y vuelve a cargarlos. Los archivos de versiones anteriores se completan con los valores por defecto.
@@ -35,6 +37,7 @@ src/
     AdIcons.tsx            íconos SVG del giro (logo de la marca, trigo, semillas, costal, báscula, canasta, mazorca)
     CalendarBlock.tsx      encabezado + 12 meses, celdas divididas 24/31
     ControlPanel.tsx       panel lateral
+    ArtTools.tsx           generador de prompts para IA y temas sugeridos por la imagen
     ConfigSection.tsx      descargar / cargar configuración y restablecer todo
     PageSection.tsx        tamaño de hoja y margen exterior
     ui.tsx                 controles reutilizables
@@ -42,6 +45,8 @@ src/
     calendar.ts            generación de meses con Date (5 filas fijas)
     holidays.ts            feriados 2027 precargados y ciclo de estados
     colors.ts              utilidades de color y paletas aleatorias
+    artPrompt.ts           plantilla del prompt de arte (estilos, relación de aspecto)
+    imagePalette.ts        extracción de paleta de una imagen y temas sugeridos
     dimensions.ts          medidas, límites y reparto de porcentajes
     exportPng.ts           html-to-image + inserción de los DPI elegidos en el PNG
     defaults.ts            configuración por defecto
