@@ -132,7 +132,7 @@ function LogoTab({ ad, logo, setAd, onLogo }: LogoTabProps) {
       <div className="grid grid-cols-4 gap-1.5">
         {Object.entries(PRESET_ICONS).map(([key, { label }]) => (
           <button key={key} type="button" title={label} className={tile(ad.logo.source === 'preset' && ad.logo.preset === key)} onClick={() => setLogo({ source: 'preset', preset: key })}>
-            <PresetIcon name={key} color={ad.colors.accent} style={{ width: 30, height: 30 }} />
+            <PresetIcon name={key} color={ad.logo.color} style={{ width: 30, height: 30 }} />
             <span className="text-center">{label}</span>
           </button>
         ))}
@@ -177,7 +177,10 @@ function LogoTab({ ad, logo, setAd, onLogo }: LogoTabProps) {
         <Toggle label="Recolorear SVG con el color del logo" checked={ad.logo.recolor} def={A.logo.recolor} onChange={(v) => setLogo({ recolor: v })} />
       )}
 
-      <ColorField label="Color del logo SVG / bordes" value={ad.colors.accent} def={A.colors.accent} onChange={(v) => setAd({ colors: { ...ad.colors, accent: v }, paletteName: 'Personalizado' })} />
+      {/* Un PNG o un SVG sin recolorear se muestran tal cual se subieron: el color no aplica */}
+      {(ad.logo.source === 'preset' || (ad.logo.source === 'upload' && logo?.kind === 'svg' && ad.logo.recolor)) && (
+        <ColorField label="Color del logo" value={ad.logo.color} def={A.logo.color} onChange={(v) => setLogo({ color: v })} />
+      )}
       <Slider label="Tamaño del logo" min={30} max={100} value={ad.logo.size} def={A.logo.size} onChange={(v) => setLogo({ size: v })} display={`${ad.logo.size}% de la altura`} />
       <div>
         <FieldLabel>Posición</FieldLabel>
@@ -396,7 +399,7 @@ export default function AdPanel({ ad, logo, heightCm, usableW, gapCm = 0, onAd, 
                 <ColorField label="Color del título" value={ad.colors.title} def={A.colors.title} onChange={setColor('title')} />
                 <ColorField label="Color del lema" value={ad.colors.slogan} def={A.colors.slogan} onChange={setColor('slogan')} />
                 <ColorField label="Color de las ubicaciones" value={ad.colors.locations} def={A.colors.locations} onChange={setColor('locations')} />
-                <ColorField label="Color del logo SVG / bordes" value={ad.colors.accent} def={A.colors.accent} onChange={setColor('accent')} />
+                <ColorField label="Color de bordes y detalles" value={ad.colors.accent} def={A.colors.accent} onChange={setColor('accent')} />
               </div>
             </>
           )}

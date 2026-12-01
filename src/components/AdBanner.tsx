@@ -40,7 +40,8 @@ function useFontsTick() {
   }, []);
 }
 
-function Logo({ ad, logo, color }: { ad: AdSettings; logo: LogoData | null; color: string }) {
+function Logo({ ad, logo }: { ad: AdSettings; logo: LogoData | null }) {
+  const { color } = ad.logo;
   const markup = useMemo(() => {
     if (logo?.kind !== 'svg') return null;
     return ad.logo.recolor ? recolorSvg(logo.markup, color) : logo.markup;
@@ -241,7 +242,7 @@ export default function AdBanner({ heightCm, gapCm, ad, logo, pageBg }: AdBanner
         >
           {showLogo && (
             <div style={{ height: `${ad.logo.size}%`, aspectRatio: '1 / 1', maxWidth: '34%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Logo ad={ad} logo={logo} color={colors.accent} />
+              <Logo ad={ad} logo={logo} />
             </div>
           )}
 
