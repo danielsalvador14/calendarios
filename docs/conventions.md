@@ -84,5 +84,7 @@ Fix:Corrige feriados duplicados al cargar configuración
 - [ ] El cambio se probó en `npm run dev` (incluida la exportación PNG si se tocó
       la hoja, el banner o el calendario).
 - [ ] `README.md` actualizado si cambió el uso, las especificaciones o la estructura.
+- [ ] "Mapa del código" de `CLAUDE.md` actualizado si cambió el flujo, las
+      secciones del panel o dónde vive alguna lógica.
 - [ ] Título con formato `TIPO:Descripcion`.
 - [ ] Sin trailers de co-autoría de IA.
