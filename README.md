@@ -10,6 +10,20 @@ npm run dev      # abre http://localhost:5173
 npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
 ```
 
+## Publicación
+
+Versión en línea: <https://danielsalvador14.github.io/calendarios/>
+
+Cada cambio integrado a `main` se compila y publica solo en GitHub Pages
+(`.github/workflows/deploy.yml`). Si el build falla, sigue en línea la última
+versión buena. También se puede lanzar a mano desde *Actions → Publicar en GitHub
+Pages → Run workflow*.
+
+Requisito, una sola vez: *Settings → Pages → Source: GitHub Actions*.
+
+El diseño se guarda por navegador y dominio: para pasar uno de `localhost` a la
+versión en línea, descárgalo y cárgalo desde la sección **Configuración**.
+
 ## Especificaciones
 
 - **Panel izquierdo organizado como galería**: 8 secciones con íconos grandes y un resumen de su estado; al elegir una se entra a ella y una barra de íconos permite saltar a otra sin volver. El ancho del panel se ajusta arrastrando el divisor (de 380 px hasta la mitad de la ventana; doble clic vuelve al mínimo) y se recuerda.
@@ -29,6 +43,8 @@ npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
 ## Estructura
 
 ```
+public/
+  favicon.ico              ícono de la pestaña del navegador
 src/
   App.tsx                  estado global, vista previa escalada, exportación
   components/
