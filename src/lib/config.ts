@@ -28,7 +28,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const s = mergeDeep(D, raw);
 
   s.page = sanitizePage(s.page);
-  // Configuraciones anteriores (300 DPI fijo) o valores fuera de la lista vuelven al valor por defecto
+  // Configuraciones anteriores (300 DPI fijo, 1440 DPI) o valores fuera de la lista vuelven al valor por defecto
   if (!isExportDpi(s.exportDpi)) s.exportDpi = D.exportDpi;
   const sum = s.sections.top + s.sections.banner + s.sections.calendar;
   if (Math.abs(sum - 100) > 0.5) s.sections = { ...D.sections };

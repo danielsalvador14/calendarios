@@ -86,7 +86,7 @@ Fix:Corrige feriados duplicados al cargar configuración
   `normalizeSettings` siga cargando archivos de versiones anteriores. Si el
   formato cambia de forma incompatible, subir `CONFIG_VERSION`.
 - Las medidas de impresión se razonan en cm/mm; la exportación debe mantenerse
-  a 360 DPI o un múltiplo (720, 1440).
+  a 360 o 720 DPI.
 
 ## 7. Antes de abrir el merge request
 
