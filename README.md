@@ -88,13 +88,8 @@ npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
 | **Hoja** | Oficio México 216 × 340 mm (predeterminado), 215 × 315 mm, Oficio/Folio F4 216 × 330 mm, Legal, Carta o personalizado |
 | **Margen** | De 0 a 3 cm (predeterminado 0.5 cm). Al cambiar hoja o margen, el calendario conserva su altura en cm |
 | **Secciones** | Imagen, banner y calendario; siempre suman 100 %. El calendario mide entre 14 y 17 cm |
-| **Exportación** | PNG a 360, 720 o 1440 DPI con metadato pHYs. Oficio México a 360 DPI: 3060 × 4819 px |
+| **Exportación** | PNG a 360 o 720 DPI con metadato pHYs. Oficio México a 360 DPI: 3060 × 4819 px |
 | **Guardado** | Diseño, feriados y logo se guardan solos en el navegador; las fotos de las secciones no |
-
-> [!WARNING]
-> A 1440 DPI, las hojas de más de 28.9 cm de alto (como Oficio México) superan el límite de
-> 16 384 px por lado de la exportación: el PNG sale reducido y no abre a tamaño real.
-> Para esas hojas usa 360 o 720 DPI.
 
 <details>
 <summary><b>Todas las funciones en detalle</b></summary>

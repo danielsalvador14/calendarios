@@ -8,7 +8,7 @@ import { ArtPromptBuilder, ThemeSuggestions } from './ArtTools';
 import { SearchBox, SearchResults, SectionBar, SectionGallery } from './PanelNav';
 import { DEFAULT_SETTINGS as D } from '../lib/defaults';
 import { Section, Slider, ColorField, Segmented, Toggle, FieldLabel } from './ui';
-import { CAL_MIN_CM, CAL_MAX_CM, EXPORT_DPI_OPTIONS, PAGE_PRESETS, exceedsCanvasLimit, type Geometry } from '../lib/dimensions';
+import { CAL_MIN_CM, CAL_MAX_CM, EXPORT_DPI_OPTIONS, MAX_EXPORT_SIDE, PAGE_PRESETS, exceedsCanvasLimit, type Geometry } from '../lib/dimensions';
 import type { ImageTheme } from '../lib/imagePalette';
 import { PALETTE_NAMES } from '../lib/colors';
 import { AD_PALETTE_NAMES } from '../lib/adDefaults';
@@ -490,7 +490,7 @@ export default function ControlPanel({
           />
           {tooBig && (
             <div className="text-[11px] text-amber-300/90">
-              Ojo: {exportPx.w} × {exportPx.h} px puede exceder el límite del navegador y fallar; prueba una resolución menor.
+              Ojo: {exportPx.w} × {exportPx.h} px supera el límite de {MAX_EXPORT_SIDE} px por lado; el PNG saldría reducido y no a tamaño real. Usa una resolución menor.
             </div>
           )}
         </div>
