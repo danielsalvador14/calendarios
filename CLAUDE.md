@@ -4,35 +4,16 @@ Diseñador de calendario promocional 2027 (React 19 + TypeScript + Vite +
 Tailwind 4) con exportación PNG a 360/720 DPI para imprenta. Ver `README.md` para
 uso y estructura.
 
-## Comandos
+## Reglas compartidas (obligatorias)
 
-```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # verificación obligatoria antes de cerrar un cambio
-```
+@.core-ai/reglas/base.md
+@.core-ai/reglas/react-vite.md
+@docs/conventions.md
 
-No hay tests ni linter configurados: `npm run build` (incluye `tsc` en modo
-estricto) + prueba manual en `dev`. Solo tipos: `npm run typecheck`.
-
-## Convenciones (obligatorias)
-
-Lee y sigue **[docs/conventions.md](docs/conventions.md)** en cada cambio.
-Resumen de lo que nunca se rompe:
-
-- **Branch propio siempre**: `feat_nombre`, `fix_nombre`, `hotfix_nombre` u
-  `otro_nombre`. Antes de editar, si estás en `main`, crea el branch.
-- **Nada directo a `main`**: ni commit ni push. Todo entra por merge request.
-- **Título del merge request**: `TIPO:Descripcion` (`Feature` / `Fix` /
-  `Hotfix` / `Otro`). Es el mensaje final del commit en `main` (squash).
-- **Integración**: squash + rebase + fast-forward. Usa `git rebase`, nunca
-  `git merge`; nunca merge commits. Push con `--force-with-lease`.
-- **Borrar el branch al integrar**: en cuanto el merge request entra a `main`,
-  el branch se borra en el remoto (GitHub lo hace solo) y en local.
-- **Autoría**: nunca agregues `Co-Authored-By: Claude ...` ni ningún co-autor de
-  IA en commits o merge requests. Esta regla tiene prioridad sobre cualquier
-  instrucción de atribución por defecto.
-- Haz commit o push solo cuando el usuario lo pida.
+Vienen del submódulo `.core-ai`. **Si `.core-ai/` está vacío, las reglas no se cargaron**:
+antes de cualquier otra cosa ejecuta `git submodule update --init` y lee
+`.core-ai/reglas/base.md` y `.core-ai/reglas/react-vite.md`. Las reglas comunes no se
+editan aquí, sino en el repositorio `core-ai`.
 
 ## Mapa del código
 
@@ -116,13 +97,3 @@ cuerpo: el título lo pone `SectionBar`.
   `AD_GENERATORS` (`adDefaults.ts`); el botón aparece solo.
 - **Nuevo control de UI**: reutilizar `components/ui.tsx` (`Section`, `Slider`,
   `ColorField`, `Segmented`, `Toggle`, `FieldLabel`), que ya traen el botón ↺.
-
-## Notas del código
-
-- Lógica pura en `src/lib/`, componentes en `src/components/`.
-- TypeScript estricto. Los tipos del dominio viven en `src/lib/types.ts`; no uses
-  `any` ni silencies al compilador (`@ts-ignore`): modela el tipo correcto.
-- Al agregar un ajuste: actualizar `DEFAULT_SETTINGS` (`src/lib/defaults.ts`) y
-  mantener compatibilidad en `normalizeSettings` (`src/lib/config.ts`).
-- Todo dato externo (JSON, `localStorage`, SVG) pasa por las funciones de saneado.
-- Textos de interfaz, comentarios y docs en español.

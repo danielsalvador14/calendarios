@@ -125,8 +125,9 @@ línea, descárgalo y cárgalo desde la sección **Configuración**.
 <summary><b>Ver archivo por archivo</b></summary>
 
 ```
+.core-ai/                  reglas compartidas y receta de repositorios (submódulo)
 docs/
-  conventions.md           reglas de branches, merge requests y código
+  conventions.md           reglas propias del proyecto
   media/                   portada, GIF e imágenes de este README
 public/
   favicon.ico              ícono de la pestaña del navegador
@@ -169,4 +170,6 @@ src/
 
 </details>
 
-Para contribuir, sigue [docs/conventions.md](docs/conventions.md).
+Para contribuir, sigue las [reglas compartidas](https://github.com/danielsalvador14/core-ai/tree/main/reglas)
+y las [propias del proyecto](docs/conventions.md). Después de clonar, `git submodule update --init` descarga las
+reglas en `.core-ai/` (la app compila sin ellas).
