@@ -1,0 +1,4 @@
+[submodule ".core-ai"]
+	path = .core-ai
+	url = https://github.com/danielsalvador14/core-ai.git
+	branch = main
